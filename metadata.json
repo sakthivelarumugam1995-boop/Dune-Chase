@@ -1,0 +1,6 @@
+{
+  "name": "Dune Chase",
+  "description": "Sunny desert chase game where a fox hunts an accelerating ostrich along a curved dune trail using 2 km nitro boosts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

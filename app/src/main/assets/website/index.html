@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Dune Chase — Outrun the sunlit desert highway! Hunt the speeding ostrich with Nitro boosts, coins, and diamonds." />
+  <title>Dune Chase — Official Game Website</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge" aria-hidden="true">⚡</span>
+        <span class="brand-text">DUNE CHASE</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#demo">Play Demo</a>
+        <a href="#rules">Rules</a>
+        <a href="#trails">Trails</a>
+        <a href="#exchange">Exchange</a>
+      </nav>
+      <a href="https://ais-pre-n252x4hmtarjhf34lg65ma-297842788638.asia-northeast1.run.app" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+        Launch App
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="hero-overlay" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <span class="pill-tag">OUTRUN THE SUNLIT DUNES · V2.0</span>
+        <h1 class="hero-title">DUNE CHASE</h1>
+        <p class="hero-subtitle">
+          A high-energy desert highway pursuit. Steer your fox along the black asphalt S-curves,
+          snatch coins every 100 m and diamonds every 500 m, and blast past the sprinting ostrich with Nitro.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary btn-lg">▶ Play Web Demo</a>
+          <button type="button" id="copyLinkBtn" class="btn btn-secondary btn-lg">Copy Game Link</button>
+        </div>
+        <p id="copyStatus" class="copy-status" role="status" aria-live="polite"></p>
+
+        <div class="stat-strip">
+          <div class="stat-chip">
+            <span class="stat-value">10 KM/H</span>
+            <span class="stat-label">Fox Cruise</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-value">20 → 80</span>
+            <span class="stat-label">Ostrich Speed</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-value">85 KM/H</span>
+            <span class="stat-label">Fox Nitro Boost</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-value">EVERY 5 KM</span>
+            <span class="stat-label">Ostrich Turbo</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playable HTML5 Canvas Mini-Game -->
+    <section id="demo" class="section section-asphalt">
+      <div class="container">
+        <div class="section-head light">
+          <span class="eyebrow gold">PLAYABLE IN YOUR BROWSER</span>
+          <h2>Black Highway Chase Demo</h2>
+          <p>Drag left/right on the road (or press <strong>← / →</strong>) to steer. Tap <strong>NITRO</strong> (or press <strong>Space</strong>) to surge to 85 km/h.</p>
+        </div>
+
+        <div class="game-shell">
+          <div class="hud-bar">
+            <div class="hud-speed hud-fox">
+              <span class="hud-tag">FOX</span>
+              <span id="hudFoxSpeed" class="hud-num">10</span>
+              <span class="hud-unit">KM/H</span>
+            </div>
+
+            <div class="hud-center">
+              <div class="hud-center-top">
+                <span id="hudDist" class="hud-gold">0.00 KM</span>
+                <span id="hudGap" class="hud-gap">320M</span>
+              </div>
+              <div class="gap-track" aria-label="Pursuit gap meter">
+                <div id="hudGapFill" class="gap-fill"></div>
+              </div>
+              <div class="hud-center-bottom">
+                <span id="hudTrailLabel">Sunburst Ridge</span>
+                <span id="hudNextGate" class="hud-cyan">NITRO 2.0 KM</span>
+              </div>
+            </div>
+
+            <div class="hud-speed hud-ostrich">
+              <span id="hudOstrichTag" class="hud-tag">OSTRICH</span>
+              <span id="hudOstrichSpeed" class="hud-num">20</span>
+              <span class="hud-unit">KM/H</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="gameCanvas" width="720" height="440" aria-label="Dune Chase interactive desert chase game canvas"></canvas>
+            <div id="gameCallout" class="game-callout hidden" aria-live="polite"></div>
+
+            <div id="gameOverlay" class="game-overlay">
+              <div class="overlay-card">
+                <h3 id="overlayTitle">Ready to Hunt?</h3>
+                <p id="overlayDesc">Catch the ostrich inside 30 m before it escapes beyond the dunes.</p>
+                <p id="overlayBest" class="overlay-best"></p>
+                <button type="button" id="startGameBtn" class="btn btn-primary btn-lg">Start Chase</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="game-controls">
+            <div class="wallet-pills">
+              <span class="wallet-pill">🪙 <strong id="hudCoins">0</strong></span>
+              <span class="wallet-pill cyan">💎 <strong id="hudDiamonds">0</strong></span>
+              <span class="wallet-pill gold">⚡ <strong id="hudNitros">0</strong></span>
+            </div>
+
+            <div class="control-actions">
+              <button type="button" id="btnTradeCoins" class="btn btn-chip" disabled>50🪙 → +1⚡</button>
+              <button type="button" id="btnTradeDiamonds" class="btn btn-chip cyan" disabled>20💎 → +1⚡</button>
+              <button type="button" id="btnNitro" class="btn btn-nitro" disabled>⚡ NITRO</button>
+            </div>
+          </div>
+
+          <div class="steer-pad" aria-label="Touch steering buttons">
+            <button type="button" id="btnLeft" class="btn btn-steer">◀ Left</button>
+            <button type="button" id="btnRight" class="btn btn-steer">Right ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fox vs Ostrich + Cartoon Banner -->
+    <section id="rules" class="section section-cream">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">HOW THE CHASE WORKS</span>
+          <h2>Fox vs. Ostrich Showdown</h2>
+          <p>Inspired by classic desert slapstick chase energy with sunlit mesas, spinning wheel-legs, and glowing Nitro gates.</p>
+        </div>
+
+        <div class="banner-card">
+          <img src="img/banner.jpg" alt="Desert fox chasing a sprinting ostrich along a sunlit desert road" class="banner-img" />
+          <div class="banner-caption">
+            <span>100 m Coins 🪙</span>
+            <span>·</span>
+            <span>500 m Diamonds 💎</span>
+            <span>·</span>
+            <span>2 km Nitro Gate ⚡</span>
+            <span>·</span>
+            <span>5 km Ostrich Boost 🔥</span>
+          </div>
+        </div>
+
+        <div class="duel-grid">
+          <article class="runner-card">
+            <img src="img/fox.jpg" alt="Desert fox hunter portrait" class="runner-avatar fox-ring" />
+            <div>
+              <h3>Desert Fox (You)</h3>
+              <p class="runner-meta">10 KM/H Cruise · 85 KM/H Nitro Boost</p>
+              <p>Stay inside the black asphalt curves to draft in the slipstream, dodge boulders and cacti, and trigger Nitro at every 2 km gate to reel in the gap.</p>
+            </div>
+          </article>
+
+          <article class="runner-card">
+            <img src="img/ostrich.jpg" alt="Sprinting ostrich prey portrait" class="runner-avatar ostrich-ring" />
+            <div>
+              <h3>Sprinting Ostrich (Prey)</h3>
+              <p class="runner-meta">20 → 80 KM/H Ramp · 105 KM/H Boost at 5 KM</p>
+              <p>Weaves along multi-harmonic S-curves, steadily accelerates toward 80 km/h, and erupts into a blazing turbo sprint every 5 km traveled.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="graphics-grid">
+          <div class="gfx-card">
+            <span class="gfx-tier">SMOOTH</span>
+            <p>Crisp 60 FPS with lighter effects and clean desert vistas.</p>
+          </div>
+          <div class="gfx-card">
+            <span class="gfx-tier">HIGH</span>
+            <p>Rotating sunbeams, floating dust motes, and rich shadows.</p>
+          </div>
+          <div class="gfx-card featured">
+            <span class="gfx-tier">ULTRA</span>
+            <p>Solar lens flare, heat shimmer ribbons, and max road curve tessellation.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Desert Trails -->
+    <section id="trails" class="section section-sand">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">CHOOSE YOUR ROUTE</span>
+          <h2>Three Sunlit Desert Trails</h2>
+          <p>Click any trail below to load it directly into the playable highway demo above.</p>
+        </div>
+
+        <div class="trails-grid">
+          <button type="button" class="trail-card active" data-trail="sunburst">
+            <div class="trail-top">
+              <h3>Sunburst Ridge</h3>
+              <span class="trail-lead">320 m lead</span>
+            </div>
+            <p>Gentle S-curves with forgiving sightlines along warm golden ridges.</p>
+            <div class="curve-meter"><span style="width: 48%"></span></div>
+            <span class="trail-cta">Selected in Demo</span>
+          </button>
+
+          <button type="button" class="trail-card" data-trail="crimson">
+            <div class="trail-top">
+              <h3>Crimson Canyons</h3>
+              <span class="trail-lead">390 m lead</span>
+            </div>
+            <p>Sweeping red-rock bends and faster ostrich acceleration ramps.</p>
+            <div class="curve-meter"><span style="width: 72%"></span></div>
+            <span class="trail-cta">Load in Demo</span>
+          </button>
+
+          <button type="button" class="trail-card" data-trail="mirage">
+            <div class="trail-top">
+              <h3>Mirage Dunes</h3>
+              <span class="trail-lead">450 m lead</span>
+            </div>
+            <p>Tight desert hairpins, dense boulders, and relentless ostrich pace.</p>
+            <div class="curve-meter"><span style="width: 94%"></span></div>
+            <span class="trail-cta">Load in Demo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nitro Exchange Calculator -->
+    <section id="exchange" class="section section-cream">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">PICKUP ECONOMY</span>
+          <h2>Nitro Exchange Calculator</h2>
+          <p>Every 100 m drops a spinning coin. Every 500 m drops a glowing diamond. Trade them anytime for instant Nitro charges.</p>
+        </div>
+
+        <div class="calc-card">
+          <div class="calc-inputs">
+            <label class="slider-group">
+              <div class="slider-head">
+                <span>🪙 Coins Collected</span>
+                <strong id="calcCoinsVal">120</strong>
+              </div>
+              <input id="calcCoins" type="range" min="0" max="500" step="10" value="120" />
+              <small>Rate: 50 coins = 1 Nitro</small>
+            </label>
+
+            <label class="slider-group">
+              <div class="slider-head">
+                <span>💎 Diamonds Collected</span>
+                <strong id="calcDiamondsVal">40</strong>
+              </div>
+              <input id="calcDiamonds" type="range" min="0" max="200" step="5" value="40" />
+              <small>Rate: 20 diamonds = 1 Nitro</small>
+            </label>
+          </div>
+
+          <div class="calc-result">
+            <span class="calc-kicker">UNLOCKABLE BOOSTS</span>
+            <div class="calc-total"><span id="calcTotalNitros">4</span> ⚡</div>
+            <p id="calcBreakdown" class="calc-sub">2 from coins (20 left) · 2 from diamonds (0 left)</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong class="footer-brand">DUNE CHASE · V2.0</strong>
+        <p class="footer-copy">Sunlit desert pursuit game — local offline progress &amp; instant browser demo.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#demo">Play Demo</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="https://ais-pre-n252x4hmtarjhf34lg65ma-297842788638.asia-northeast1.run.app" target="_blank" rel="noopener noreferrer">Open Android App</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
