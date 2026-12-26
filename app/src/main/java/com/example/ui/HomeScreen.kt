@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.game.ChaseEngine
 import com.example.game.DesertTrail
@@ -863,15 +864,26 @@ private fun RecordsSheetContent(
         )
       }
     }
-    TextButton(
-      onClick = onClose,
-      modifier = Modifier.align(Alignment.End).testTag("close_records_button"),
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = stringResource(R.string.label_close),
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        color = SunTerracotta,
+        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        style = MaterialTheme.typography.labelSmall,
+        color = CanyonBrown.copy(alpha = 0.78f),
       )
+      TextButton(
+        onClick = onClose,
+        modifier = Modifier.testTag("close_records_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.label_close),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = SunTerracotta,
+        )
+      }
     }
   }
 }

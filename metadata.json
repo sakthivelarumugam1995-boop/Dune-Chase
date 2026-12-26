@@ -1,6 +1,6 @@
 {
   "name": "Dune Chase",
-  "description": "Sunny desert chase game where a fox hunts an accelerating ostrich along a curved dune trail using 2 km nitro boosts.",
+  "description": "Sunlit desert highway chase game where a fox hunts an accelerating ostrich with coins, diamonds, 2 km nitro boosts, 5 km ostrich turbos, and an in-app companion website.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

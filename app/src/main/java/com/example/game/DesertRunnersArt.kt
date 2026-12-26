@@ -45,7 +45,7 @@ fun DrawScope.drawOstrichRunner(
   isBoostActive: Boolean = false,
   scratchPath: Path = Path(),
 ) {
-  val s = scale.coerceIn(0.22f, 2.3f)
+  val s = scale.coerceIn(0.28f, 2.85f)
   val fastRatio = ((speedKmh - 20f) / 60f).coerceIn(0f, 1f)
   val inkStroke = (2.4f * s).coerceAtLeast(1.0f)
 

@@ -168,6 +168,11 @@ class DesertRenderCache {
 }
 
 private val DefaultRenderCache = DesertRenderCache()
+private val SunRayCos = FloatArray(8) { cos(it * 45.0 * Math.PI / 180.0).toFloat() }
+private val SunRaySin = FloatArray(8) { sin(it * 45.0 * Math.PI / 180.0).toFloat() }
+private val SunRayColor = Color(0x28FFF8D6)
+private val HighwayDashColor = Color(0xE8FFE082)
+private val HorizonShimmerColor = Color(0x24FFF8DC)
 
 /**
  * Full-screen sunny desert pseudo-3D chase renderer for Dune Chase.
@@ -205,15 +210,13 @@ fun DrawScope.drawDesertChaseScene(
   if (graphicsQuality != GraphicsQuality.SMOOTH) {
     rotate(degrees = frameTimeSec * 5f, pivot = Offset(sunX, sunY)) {
       val rayWidth = if (graphicsQuality == GraphicsQuality.ULTRA) 26f else 20f
-      val rayColor = Color(0x28FFF8D6)
+      val rayLen = w * 0.65f
+      val start = Offset(sunX, sunY)
       for (i in 0 until 8) {
-        val angle = i * 45.0 * Math.PI / 180.0
-        val ex = sunX + cos(angle).toFloat() * w * 0.65f
-        val ey = sunY + sin(angle).toFloat() * w * 0.65f
         drawLine(
-          color = rayColor,
-          start = Offset(sunX, sunY),
-          end = Offset(ex, ey),
+          color = SunRayColor,
+          start = start,
+          end = Offset(sunX + SunRayCos[i] * rayLen, sunY + SunRaySin[i] * rayLen),
           strokeWidth = rayWidth,
         )
       }
@@ -324,7 +327,7 @@ fun DrawScope.drawDesertChaseScene(
         cache.roadPath,
         cxFar, yFar, hwFar * 0.05f,
         cxNear, yNear, hwNear * 0.05f,
-        Color(0xE8FFE082),
+        HighwayDashColor,
       )
     }
   }
@@ -344,7 +347,7 @@ fun DrawScope.drawDesertChaseScene(
       val wy = horizonY + 14f + waveIdx * 18f
       val shimmerX = sin(frameTimeSec * 3.8f + waveIdx * 2.1f) * 28f
       drawLine(
-        color = Color(0x24FFF8DC),
+        color = HorizonShimmerColor,
         start = Offset(w * 0.14f + shimmerX, wy),
         end = Offset(w * 0.86f + shimmerX, wy),
         strokeWidth = 3.2f,
@@ -425,7 +428,7 @@ fun DrawScope.drawDesertChaseScene(
         drawOstrichRunner(
           centerX = projectX(idx, frac, item.laneX),
           footY = y,
-          scale = (pScale * 1.65f).coerceIn(0.38f, 1.95f),
+          scale = (pScale * 2.15f).coerceIn(0.48f, 2.55f),
           stridePhase = engine.ostrichStridePhase,
           speedKmh = engine.ostrichSpeedKmh,
           curveLean = engine.curveAt(ostrichDist),
@@ -458,11 +461,11 @@ fun DrawScope.drawDesertChaseScene(
   val foxIdxF = (0.055f / dz)
   val foxIdx = foxIdxF.toInt().coerceIn(0, sliceCount - 1)
   val foxX = projectX(foxIdx, foxIdxF - foxIdx, engine.foxLaneX)
-  val foxY = h * 0.845f + shakeY * 0.45f
+  val foxY = h * 0.875f + shakeY * 0.45f
   drawFoxRunner(
     centerX = foxX,
     footY = foxY,
-    scale = (w / 295f).coerceIn(1.22f, 1.82f),
+    scale = (w / 235f).coerceIn(1.52f, 2.30f),
     stridePhase = engine.foxStridePhase,
     leanAngleRad = engine.foxLeanAngle,
     isNitroActive = engine.isNitroActive,

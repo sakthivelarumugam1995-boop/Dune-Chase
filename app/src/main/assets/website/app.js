@@ -411,15 +411,20 @@
     ctx.closePath();
     ctx.fill();
 
-    // Curved black asphalt road slices
+    // Curved black asphalt road slices (reusable typed arrays)
     const slices = 38;
     const dz = VISIBLE_KM / slices;
     const camY = h * 1.04;
     const perspK = 0.095;
     const minP = 1 / (1 + VISIBLE_KM / perspK);
-    const ys = [];
-    const hws = [];
-    const cxs = [];
+    if (!render._ys || render._ys.length !== slices + 1) {
+      render._ys = new Float32Array(slices + 1);
+      render._hws = new Float32Array(slices + 1);
+      render._cxs = new Float32Array(slices + 1);
+    }
+    const ys = render._ys;
+    const hws = render._hws;
+    const cxs = render._cxs;
     let slope = 0;
     let offset = 0;
 
@@ -551,11 +556,11 @@
       ctx.fillRect(gL.x - 4, gL.y - gh, gR.x - gL.x + 8, Math.max(8, 22 * gL.s));
     }
 
-    // Ostrich prey
+    // Enlarged ostrich prey
     const ostRel = Math.max(0.03, Math.min(VISIBLE_KM - 0.01, state.gap / 1000));
     const ostPt = project(state.distKm + ostRel, ostrichLaneAt(state.distKm + ostRel));
     if (ostPt) {
-      const os = Math.max(0.35, Math.min(1.5, ostPt.s * 1.45));
+      const os = Math.max(0.48, Math.min(2.15, ostPt.s * 1.95));
       const bob = Math.abs(Math.sin(state.stride * 1.4)) * 7 * os;
       if (state.ostrichBoostTimer > 0) {
         ctx.fillStyle = "rgba(255, 107, 43, 0.72)";
@@ -580,55 +585,59 @@
       ctx.fill();
     }
 
-    // Fox player in foreground
+    // Enlarged fox player in foreground
     const foxX = cxs[4] + state.laneX * hws[4];
-    const foxY = h * 0.86;
+    const foxY = h * 0.89;
     const fBob = Math.abs(Math.sin(state.stride)) * 6;
+    ctx.save();
+    ctx.translate(foxX, foxY);
+    ctx.scale(1.32, 1.32);
     if (state.nitroTimer > 0) {
       ctx.fillStyle = "rgba(0, 210, 255, 0.72)";
       ctx.beginPath();
-      ctx.moveTo(foxX - 24, foxY - 8);
-      ctx.lineTo(foxX, foxY + 46);
-      ctx.lineTo(foxX + 24, foxY - 8);
+      ctx.moveTo(-24, -8);
+      ctx.lineTo(0, 46);
+      ctx.lineTo(24, -8);
       ctx.closePath();
       ctx.fill();
     }
     // Fox tail
     ctx.fillStyle = "#d95f27";
     ctx.beginPath();
-    ctx.ellipse(foxX + Math.sin(state.stride) * 14, foxY - 12 - fBob, 14, 24, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(Math.sin(state.stride) * 14, -12 - fBob, 14, 24, 0.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#fff5df";
     ctx.beginPath();
-    ctx.arc(foxX + Math.sin(state.stride) * 16, foxY + 6 - fBob, 10, 0, Math.PI * 2);
+    ctx.arc(Math.sin(state.stride) * 16, 6 - fBob, 10, 0, Math.PI * 2);
     ctx.fill();
     // Fox body & ears
     ctx.fillStyle = "#d95f27";
     ctx.strokeStyle = "#2b160c";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(foxX, foxY - 38 - fBob, 26, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -38 - fBob, 26, 22, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(foxX, foxY - 64 - fBob, 19, 0, Math.PI * 2);
+    ctx.arc(0, -64 - fBob, 19, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     // Left & right fox ears
     ctx.beginPath();
-    ctx.moveTo(foxX - 18, foxY - 70 - fBob);
-    ctx.lineTo(foxX - 30, foxY - 102 - fBob);
-    ctx.lineTo(foxX - 4, foxY - 78 - fBob);
+    ctx.moveTo(-18, -70 - fBob);
+    ctx.lineTo(-30, -102 - fBob);
+    ctx.lineTo(-4, -78 - fBob);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(foxX + 18, foxY - 70 - fBob);
-    ctx.lineTo(foxX + 30, foxY - 102 - fBob);
-    ctx.lineTo(foxX + 4, foxY - 78 - fBob);
+    ctx.moveTo(18, -70 - fBob);
+    ctx.lineTo(30, -102 - fBob);
+    ctx.lineTo(4, -78 - fBob);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
   }
 
   let lastTs = 0;
