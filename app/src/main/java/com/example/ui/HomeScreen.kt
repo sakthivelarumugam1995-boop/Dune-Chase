@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -178,6 +179,7 @@ fun HomeScreen(
         Modifier.fillMaxSize()
           .statusBarsPadding()
           .navigationBarsPadding()
+          .displayCutoutPadding()
           .padding(horizontal = 18.dp, vertical = 10.dp)
           .widthIn(max = 560.dp)
           .align(Alignment.Center)
@@ -767,7 +769,12 @@ private fun RecordsSheetContent(
   onClose: () -> Unit,
 ) {
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
+    modifier =
+      Modifier.fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .navigationBarsPadding()
+        .padding(horizontal = 24.dp)
+        .padding(bottom = 28.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Text(

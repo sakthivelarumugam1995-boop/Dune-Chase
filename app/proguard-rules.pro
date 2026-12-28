@@ -12,10 +12,19 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve readable line numbers for Play Console deobfuscation while hiding original file names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep enum lookup methods used by persisted preferences (e.g. DesertTrail, GraphicsQuality).
+-keepclassmembers enum com.example.game.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# Remove verbose debug/verbose Android log calls from optimized release DEX.
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+}

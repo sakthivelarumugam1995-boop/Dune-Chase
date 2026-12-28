@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -170,6 +171,7 @@ fun ChaseScreen(
       modifier =
         Modifier.fillMaxWidth()
           .statusBarsPadding()
+          .displayCutoutPadding()
           .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
       Row(
@@ -317,6 +319,7 @@ fun ChaseScreen(
           Modifier.align(Alignment.BottomCenter)
             .fillMaxWidth()
             .navigationBarsPadding()
+            .displayCutoutPadding()
             .padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
