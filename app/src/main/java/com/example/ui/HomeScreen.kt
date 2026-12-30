@@ -82,6 +82,7 @@ import com.example.game.ChaseEngine
 import com.example.game.DesertTrail
 import com.example.game.GraphicsQuality
 import com.example.game.PlayerRecords
+import com.example.game.RenderMode
 import com.example.ui.theme.CanyonBrown
 import com.example.ui.theme.DesertGold
 import com.example.ui.theme.DuneCream
@@ -104,6 +105,7 @@ fun HomeScreen(
   onExchangeCoins: () -> Unit,
   onExchangeDiamonds: () -> Unit,
   onSelectGraphics: (GraphicsQuality) -> Unit,
+  onSelectRenderMode: (RenderMode) -> Unit,
   onOpenWebsite: (String) -> Unit,
 ) {
   var showRecordsSheet by remember { mutableStateOf(false) }
@@ -306,32 +308,57 @@ fun HomeScreen(
         textAlign = TextAlign.Center,
         modifier = Modifier.shadow(elevation = 10.dp, ambientColor = EspressoInk, spotColor = EspressoInk),
       )
+      Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = SunTerracotta.copy(alpha = 0.94f),
+      ) {
+        Text(
+          text = stringResource(R.string.hero_subtitle),
+          style = MaterialTheme.typography.labelSmall,
+          color = DuneCream,
+          maxLines = 1,
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+      }
+      Spacer(modifier = Modifier.height(8.dp))
       Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Surface(
-          shape = RoundedCornerShape(20.dp),
-          color = SunTerracotta.copy(alpha = 0.94f),
+          onClick = {
+            onSelectRenderMode(
+              if (records.renderMode == RenderMode.THREE_D) RenderMode.TWO_D else RenderMode.THREE_D
+            )
+          },
+          shape = RoundedCornerShape(24.dp),
+          color = if (records.renderMode == RenderMode.THREE_D) NitroBlue.copy(alpha = 0.94f) else SunTerracotta.copy(alpha = 0.94f),
+          border = BorderStroke(1.2.dp, DuneCream.copy(alpha = 0.85f)),
+          modifier = Modifier.testTag("home_render_mode_toggle"),
         ) {
-          Text(
-            text = stringResource(R.string.hero_subtitle),
-            style = MaterialTheme.typography.labelSmall,
-            color = DuneCream,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          )
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.height(48.dp).padding(horizontal = 16.dp),
+          ) {
+            Text(
+              text = "${stringResource(records.renderMode.labelRes)} · ${stringResource(records.graphicsQuality.labelRes)}",
+              style = MaterialTheme.typography.labelSmall,
+              color = DuneCream,
+              maxLines = 1,
+            )
+          }
         }
         Surface(
           onClick = { onOpenWebsite("index.html") },
-          shape = RoundedCornerShape(20.dp),
+          shape = RoundedCornerShape(24.dp),
           color = EspressoInk.copy(alpha = 0.88f),
           border = BorderStroke(1.2.dp, DesertGold),
           modifier = Modifier.testTag("open_website_button"),
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.height(48.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
           ) {
             Icon(
               imageVector = Icons.Rounded.Language,
@@ -343,6 +370,7 @@ fun HomeScreen(
               text = stringResource(R.string.action_website),
               style = MaterialTheme.typography.labelSmall,
               color = DuneCream,
+              maxLines = 1,
             )
           }
         }
@@ -553,6 +581,7 @@ fun HomeScreen(
         RecordsSheetContent(
           records = records,
           onSelectGraphics = onSelectGraphics,
+          onSelectRenderMode = onSelectRenderMode,
           onOpenLegalPage = { page ->
             showRecordsSheet = false
             onOpenWebsite(page)
@@ -765,6 +794,7 @@ private fun ExchangeOptionCard(
 private fun RecordsSheetContent(
   records: PlayerRecords,
   onSelectGraphics: (GraphicsQuality) -> Unit,
+  onSelectRenderMode: (RenderMode) -> Unit,
   onOpenLegalPage: (String) -> Unit,
   onClose: () -> Unit,
 ) {
@@ -794,7 +824,7 @@ private fun RecordsSheetContent(
 
     Spacer(modifier = Modifier.height(2.dp))
     Text(
-      text = stringResource(R.string.label_graphics_quality),
+      text = stringResource(R.string.label_render_mode),
       style = MaterialTheme.typography.headlineMedium,
       color = SunTerracotta,
     )
@@ -802,24 +832,64 @@ private fun RecordsSheetContent(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      GraphicsQuality.entries.forEach { quality ->
-        val selected = quality == records.graphicsQuality
+      RenderMode.entries.forEach { mode ->
+        val selected = mode == records.renderMode
         Surface(
-          onClick = { onSelectGraphics(quality) },
+          onClick = { onSelectRenderMode(mode) },
           shape = RoundedCornerShape(14.dp),
-          color = if (selected) SunTerracotta else DuneSandLight,
+          color = if (selected) NitroBlue else DuneSandLight,
           border = BorderStroke(1.5.dp, if (selected) EspressoInk.copy(alpha = 0.25f) else DesertGold.copy(alpha = 0.5f)),
-          modifier = Modifier.weight(1f).testTag("gfx_${quality.key}"),
+          modifier = Modifier.weight(1f).height(48.dp).testTag("render_mode_${mode.key}"),
         ) {
-          Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
-          ) {
+          Box(contentAlignment = Alignment.Center) {
             Text(
-              text = stringResource(quality.labelRes),
-              style = MaterialTheme.typography.labelMedium,
+              text = stringResource(mode.labelRes),
+              style = MaterialTheme.typography.labelLarge,
               color = if (selected) DuneCream else EspressoInk,
             )
+          }
+        }
+      }
+    }
+    Text(
+      text = stringResource(records.renderMode.descRes),
+      style = MaterialTheme.typography.bodyMedium,
+      color = CanyonBrown,
+    )
+
+    Spacer(modifier = Modifier.height(2.dp))
+    Text(
+      text = stringResource(R.string.label_graphics_quality),
+      style = MaterialTheme.typography.headlineMedium,
+      color = SunTerracotta,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      GraphicsQuality.entries.chunked(2).forEach { rowItems ->
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          rowItems.forEach { quality ->
+            val selected = quality == records.graphicsQuality
+            Surface(
+              onClick = { onSelectGraphics(quality) },
+              shape = RoundedCornerShape(14.dp),
+              color = if (selected) SunTerracotta else DuneSandLight,
+              border = BorderStroke(1.5.dp, if (selected) EspressoInk.copy(alpha = 0.25f) else DesertGold.copy(alpha = 0.5f)),
+              modifier = Modifier.weight(1f).height(48.dp).testTag("gfx_${quality.key}"),
+            ) {
+              Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 8.dp),
+              ) {
+                Text(
+                  text = stringResource(quality.labelRes),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = if (selected) DuneCream else EspressoInk,
+                  maxLines = 1,
+                )
+              }
+            }
           }
         }
       }

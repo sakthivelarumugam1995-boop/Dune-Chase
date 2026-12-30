@@ -171,23 +171,35 @@ private val DefaultRenderCache = DesertRenderCache()
 private val SunRayCos = FloatArray(8) { cos(it * 45.0 * Math.PI / 180.0).toFloat() }
 private val SunRaySin = FloatArray(8) { sin(it * 45.0 * Math.PI / 180.0).toFloat() }
 private val SunRayColor = Color(0x28FFF8D6)
-private val HighwayDashColor = Color(0xE8FFE082)
-private val HorizonShimmerColor = Color(0x24FFF8DC)
+private val HighwayDashColor = Color(0xF0FFE082)
+private val HighwayEdgeColor = Color(0x88FFF6E5)
+private val HighwaySheenColor = Color(0x14FFFFFF)
+private val HorizonShimmerColor = Color(0x28FFF8DC)
+private val CastShadowColor = Color(0x4823130A)
+private val BoulderBaseColor = Color(0xFF8F4523)
+private val BoulderMidColor = Color(0xFFB55E34)
+private val BoulderLitColor = Color(0xFFD98752)
+private val CactusHighlightColor = Color(0xFF729652)
+private val SpireShadeColor = Color(0xFF8D4824)
+private val SpireLitColor = Color(0xFFD57B48)
 
 /**
- * Full-screen sunny desert pseudo-3D chase renderer for Dune Chase.
- * Renders sky, sunbeams, parallax mesas/dunes, winding S-curve desert trail,
- * 2 km Nitro Gate archways, props, dust particles, ostrich prey, and fox player.
+ * Full-screen sunny desert 3D chase renderer for Dune Chase.
+ * Renders sky, sunbeams, parallax mesas/dunes, winding S-curve highway with 3D curbs,
+ * 2 km Nitro Gate archways, extruded props, cast shadows, dust motes, ostrich prey, and fox player.
  */
 fun DrawScope.drawDesertChaseScene(
   engine: ChaseEngine,
   frameTimeSec: Float,
-  graphicsQuality: GraphicsQuality = GraphicsQuality.ULTRA,
+  graphicsQuality: GraphicsQuality = GraphicsQuality.FHD_1080P,
   cache: DesertRenderCache = DefaultRenderCache,
 ) {
   val w = size.width
   val h = size.height
   val horizonY = h * 0.42f
+  val isUltraOr1080p =
+    graphicsQuality == GraphicsQuality.ULTRA || graphicsQuality == GraphicsQuality.FHD_1080P
+  val is1080p = graphicsQuality == GraphicsQuality.FHD_1080P
 
   // Camera shake offset when stumbling or firing nitro
   val shakeMag = engine.shakeIntensity * 14f
@@ -209,8 +221,13 @@ fun DrawScope.drawDesertChaseScene(
   }
   if (graphicsQuality != GraphicsQuality.SMOOTH) {
     rotate(degrees = frameTimeSec * 5f, pivot = Offset(sunX, sunY)) {
-      val rayWidth = if (graphicsQuality == GraphicsQuality.ULTRA) 26f else 20f
-      val rayLen = w * 0.65f
+      val rayWidth =
+        when (graphicsQuality) {
+          GraphicsQuality.FHD_1080P -> 32f
+          GraphicsQuality.ULTRA -> 26f
+          else -> 20f
+        }
+      val rayLen = w * 0.68f
       val start = Offset(sunX, sunY)
       for (i in 0 until 8) {
         drawLine(
@@ -224,15 +241,19 @@ fun DrawScope.drawDesertChaseScene(
   }
   drawCircle(color = SunCore, radius = w * 0.082f, center = Offset(sunX, sunY))
 
-  // ULTRA volumetric solar lens-flare rings drifting along sun-to-center axis
-  if (graphicsQuality == GraphicsQuality.ULTRA) {
+  // ULTRA / 1080P volumetric solar lens-flare rings drifting along sun-to-center axis
+  if (isUltraOr1080p) {
     val cx = w * 0.5f
     val cy = h * 0.48f
     val dx = cx - sunX
     val dy = cy - sunY
-    drawCircle(color = SunHalo.copy(alpha = 0.22f), radius = w * 0.036f, center = Offset(sunX + dx * 0.45f, sunY + dy * 0.45f))
-    drawCircle(color = NitroGold.copy(alpha = 0.14f), radius = w * 0.058f, center = Offset(sunX + dx * 0.85f, sunY + dy * 0.85f))
-    drawCircle(color = NitroCyan.copy(alpha = 0.09f), radius = w * 0.024f, center = Offset(sunX + dx * 1.15f, sunY + dy * 1.15f))
+    drawCircle(color = SunHalo.copy(alpha = 0.24f), radius = w * 0.036f, center = Offset(sunX + dx * 0.45f, sunY + dy * 0.45f))
+    drawCircle(color = NitroGold.copy(alpha = 0.16f), radius = w * 0.058f, center = Offset(sunX + dx * 0.85f, sunY + dy * 0.85f))
+    drawCircle(color = NitroCyan.copy(alpha = 0.11f), radius = w * 0.024f, center = Offset(sunX + dx * 1.15f, sunY + dy * 1.15f))
+    if (is1080p) {
+      drawCircle(color = SunCore.copy(alpha = 0.16f), radius = w * 0.016f, center = Offset(sunX + dx * 0.65f, sunY + dy * 0.65f))
+      drawCircle(color = SunHalo.copy(alpha = 0.10f), radius = w * 0.082f, center = Offset(sunX + dx * 1.38f, sunY + dy * 1.38f))
+    }
   }
 
   // Subtle sunlit desert wisps in the blue sky
@@ -321,6 +342,33 @@ fun DrawScope.drawDesertChaseScene(
       if (bandAlt) RoadLight else RoadDark,
     )
 
+    // 1080P specular asphalt sheen along the central highway crown
+    if (is1080p && bandAlt) {
+      drawTrapezoid(
+        cache.roadPath,
+        cxFar, yFar, hwFar * 0.52f,
+        cxNear, yNear, hwNear * 0.52f,
+        HighwaySheenColor,
+      )
+    }
+
+    // Crisp 3D outer highway lane stripes on High / Ultra / 1080P
+    if (graphicsQuality != GraphicsQuality.SMOOTH) {
+      val edgeStroke = if (is1080p) 3.0f else 2.0f
+      drawLine(
+        color = HighwayEdgeColor,
+        start = Offset(cxFar - hwFar * 0.90f, yFar),
+        end = Offset(cxNear - hwNear * 0.90f, yNear),
+        strokeWidth = edgeStroke,
+      )
+      drawLine(
+        color = HighwayEdgeColor,
+        start = Offset(cxFar + hwFar * 0.90f, yFar),
+        end = Offset(cxNear + hwNear * 0.90f, yNear),
+        strokeWidth = edgeStroke,
+      )
+    }
+
     // Crisp yellow-gold highway center dashes popping on black asphalt
     if (bandAlt) {
       drawTrapezoid(
@@ -341,16 +389,17 @@ fun DrawScope.drawDesertChaseScene(
     )
   }
 
-  // ULTRA heat-wave shimmer ribbons & golden specular horizon glow
-  if (graphicsQuality == GraphicsQuality.ULTRA) {
-    for (waveIdx in 0..2) {
-      val wy = horizonY + 14f + waveIdx * 18f
+  // ULTRA / 1080P heat-wave shimmer ribbons & golden specular horizon glow
+  if (isUltraOr1080p) {
+    val waveCount = if (is1080p) 3 else 2
+    for (waveIdx in 0..waveCount) {
+      val wy = horizonY + 12f + waveIdx * 16f
       val shimmerX = sin(frameTimeSec * 3.8f + waveIdx * 2.1f) * 28f
       drawLine(
         color = HorizonShimmerColor,
         start = Offset(w * 0.14f + shimmerX, wy),
         end = Offset(w * 0.86f + shimmerX, wy),
-        strokeWidth = 3.2f,
+        strokeWidth = if (is1080p) 3.6f else 3.0f,
         cap = StrokeCap.Round,
       )
     }
@@ -417,12 +466,12 @@ fun DrawScope.drawDesertChaseScene(
     val y = projectY(idx, frac)
     val pScale = projectScale(idx, frac)
     when (item.type) {
-      0 -> drawSceneryItem(projectX(idx, frac, item.laneX), y, pScale * item.scale, item.variant, cache.scratchPath)
-      1 -> item.obstacleKind?.let { drawTrackProp(projectX(idx, frac, item.laneX), y, pScale, it, frameTimeSec, cache.scratchPath, cache.scratchPath2) }
+      0 -> drawSceneryItem(projectX(idx, frac, item.laneX), y, pScale * item.scale, item.variant, is1080p, cache.scratchPath)
+      1 -> item.obstacleKind?.let { drawTrackProp(projectX(idx, frac, item.laneX), y, pScale, it, frameTimeSec, is1080p, cache.scratchPath, cache.scratchPath2) }
       2 -> {
         val lx = projectX(idx, frac, -1.08f)
         val rx = projectX(idx, frac, 1.08f)
-        drawNitroGateArch(lx, y, rx, y, pScale, frameTimeSec, cache.scratchPath)
+        drawNitroGateArch(lx, y, rx, y, pScale, frameTimeSec, is1080p, cache.scratchPath)
       }
       3 ->
         drawOstrichRunner(
@@ -477,7 +526,12 @@ fun DrawScope.drawDesertChaseScene(
 
   // Ambient sunlit dust motes floating across the canyon light beams
   if (graphicsQuality != GraphicsQuality.SMOOTH) {
-    val moteCount = if (graphicsQuality == GraphicsQuality.ULTRA) 18 else 9
+    val moteCount =
+      when (graphicsQuality) {
+        GraphicsQuality.FHD_1080P -> 26
+        GraphicsQuality.ULTRA -> 18
+        else -> 9
+      }
     for (m in 0 until moteCount) {
       val mx = ((m * 0.173f + frameTimeSec * 0.04f * (1f + (m % 3) * 0.3f)) % 1f) * w
       val my = ((m * 0.241f + sin(frameTimeSec * 1.4f + m) * 0.03f) % 0.78f).coerceAtLeast(0.05f) * h
@@ -508,8 +562,8 @@ fun DrawScope.drawDesertChaseScene(
       size = Size(w, h),
     )
   }
-  // Subtle warm sunlit vignette framing the desert vista on ULTRA (cached)
-  if (graphicsQuality == GraphicsQuality.ULTRA) {
+  // Subtle warm sunlit vignette framing the desert vista on ULTRA / 1080P (cached)
+  if (isUltraOr1080p) {
     cache.vignetteBrush?.let {
       drawRect(brush = it, size = Size(w, h))
     }
@@ -604,13 +658,23 @@ private fun DrawScope.drawNitroGateArch(
   rightY: Float,
   s: Float,
   frameTimeSec: Float,
+  is1080p: Boolean,
   scratchPath: Path,
 ) {
   val archH = 225f * s
   val poleW = (16f * s).coerceAtLeast(4f)
   val pulse = 0.72f + 0.28f * sin(frameTimeSec * 8f)
 
-  // Left & right desert timber posts
+  // Directional cast ground shadow across the black highway on 1080P
+  if (is1080p) {
+    drawOval(
+      color = CastShadowColor,
+      topLeft = Offset(leftX - poleW * 0.4f, leftY - 4f * s),
+      size = Size((rightX - leftX + poleW).coerceAtLeast(8f), 14f * s),
+    )
+  }
+
+  // Left & right 3D desert timber posts with sunlit highlight bevel
   drawRoundRect(
     color = CanyonBrown,
     topLeft = Offset(leftX - poleW * 0.5f, leftY - archH),
@@ -623,6 +687,18 @@ private fun DrawScope.drawNitroGateArch(
     size = Size(poleW, archH),
     cornerRadius = CornerRadius(poleW * 0.4f, poleW * 0.4f),
   )
+  if (is1080p) {
+    drawRect(
+      color = DesertGold.copy(alpha = 0.35f),
+      topLeft = Offset(leftX - poleW * 0.35f, leftY - archH),
+      size = Size(poleW * 0.25f, archH),
+    )
+    drawRect(
+      color = DesertGold.copy(alpha = 0.35f),
+      topLeft = Offset(rightX - poleW * 0.35f, rightY - archH),
+      size = Size(poleW * 0.25f, archH),
+    )
+  }
 
   // Enlarged glowing overhead NITRO banner beam
   val bannerH = (42f * s).coerceAtLeast(12f)
@@ -665,6 +741,7 @@ private fun DrawScope.drawTrackProp(
   scale: Float,
   kind: ObstacleKind,
   frameTimeSec: Float,
+  is1080p: Boolean,
   scratchPath: Path,
   scratchPath2: Path,
 ) {
@@ -672,39 +749,50 @@ private fun DrawScope.drawTrackProp(
   when (kind) {
     ObstacleKind.BOULDER -> {
       drawOval(
-        color = Color(0x45432616),
-        topLeft = Offset(x - 32f * s, y - 5f * s),
-        size = Size(64f * s, 12f * s),
+        color = CastShadowColor,
+        topLeft = Offset(x - 36f * s, y - 5f * s),
+        size = Size(76f * s, 14f * s),
       )
       val rock =
         scratchPath.apply {
           reset()
           moveTo(x - 28f * s, y)
           lineTo(x - 22f * s, y - 28f * s)
-          lineTo(x - 4f * s, y - 40f * s)
+          lineTo(x - 4f * s, y - 42f * s)
           lineTo(x + 20f * s, y - 26f * s)
           lineTo(x + 28f * s, y)
           close()
         }
-      drawPath(rock, color = Color(0xFFA0512D))
-      // Sunlit rock facet
+      drawPath(rock, color = BoulderMidColor)
+      // 3D shaded right face
+      val shaded =
+        scratchPath2.apply {
+          reset()
+          moveTo(x - 4f * s, y - 42f * s)
+          lineTo(x + 20f * s, y - 26f * s)
+          lineTo(x + 28f * s, y)
+          lineTo(x + 4f * s, y)
+          close()
+        }
+      drawPath(shaded, color = BoulderBaseColor)
+      // 3D sunlit left rock facet
       val facet =
         scratchPath2.apply {
           reset()
           moveTo(x - 22f * s, y - 28f * s)
-          lineTo(x - 4f * s, y - 40f * s)
+          lineTo(x - 4f * s, y - 42f * s)
           lineTo(x + 6f * s, y - 16f * s)
           lineTo(x - 14f * s, y - 10f * s)
           close()
         }
-      drawPath(facet, color = Color(0xFFC97848))
-      drawPath(rock, color = EspressoInk.copy(alpha = 0.25f), style = Stroke(width = (2f * s).coerceAtLeast(1f)))
+      drawPath(facet, color = BoulderLitColor)
+      drawPath(rock, color = EspressoInk.copy(alpha = 0.25f), style = Stroke(width = (if (is1080p) 2.4f else 2f) * s.coerceAtLeast(0.5f)))
     }
     ObstacleKind.CACTUS -> {
       drawOval(
-        color = Color(0x3E432616),
-        topLeft = Offset(x - 18f * s, y - 4f * s),
-        size = Size(36f * s, 9f * s),
+        color = CastShadowColor,
+        topLeft = Offset(x - 20f * s, y - 4f * s),
+        size = Size(44f * s, 10f * s),
       )
       val trunkW = 14f * s
       val trunkH = 62f * s
@@ -739,6 +827,15 @@ private fun DrawScope.drawTrackProp(
         size = Size(9f * s, 22f * s),
         cornerRadius = CornerRadius(4.5f * s, 4.5f * s),
       )
+      if (is1080p) {
+        // Sunlit 3D cylindrical rim highlight
+        drawRoundRect(
+          color = CactusHighlightColor,
+          topLeft = Offset(x - trunkW * 0.34f, y - trunkH + 4f * s),
+          size = Size(trunkW * 0.28f, trunkH - 8f * s),
+          cornerRadius = CornerRadius(trunkW * 0.2f, trunkW * 0.2f),
+        )
+      }
     }
     ObstacleKind.FEATHER -> {
       val hover = sin(frameTimeSec * 5f + x * 0.05f) * 8f * s
@@ -784,6 +881,14 @@ private fun DrawScope.drawTrackProp(
         radius = r * 1.48f,
         center = Offset(x, cy),
       )
+      // 3D extruded coin rim edge thickness during spin
+      if (is1080p) {
+        drawOval(
+          color = Color(0xFFB36D0D),
+          topLeft = Offset(x - r * spinX + 5f * s, cy - r),
+          size = Size(r * 2f * spinX, r * 2f),
+        )
+      }
       // Enlarged spinning gold coin disc
       drawOval(
         color = Color(0xFFD98E16),
@@ -863,6 +968,7 @@ private fun DrawScope.drawSceneryItem(
   y: Float,
   scale: Float,
   variant: Int,
+  is1080p: Boolean,
   scratchPath: Path,
 ) {
   val s = scale.coerceIn(0.14f, 1.5f)
@@ -918,9 +1024,17 @@ private fun DrawScope.drawSceneryItem(
         size = Size(11f * s, 28f * s),
         cornerRadius = CornerRadius(5f * s, 5f * s),
       )
+      if (is1080p) {
+        drawRoundRect(
+          color = CactusHighlightColor,
+          topLeft = Offset(x - 5.5f * s, y - 78f * s),
+          size = Size(4.2f * s, 74f * s),
+          cornerRadius = CornerRadius(2f * s, 2f * s),
+        )
+      }
     }
     2 -> {
-      // Red sandstone spire
+      // Red sandstone spire with 3D sunlit & shaded facets
       val spire =
         scratchPath.apply {
           reset()
@@ -930,7 +1044,19 @@ private fun DrawScope.drawSceneryItem(
           lineTo(x + 32f * s, y)
           close()
         }
-      drawPath(spire, color = Color(0xFFBA6536))
+      drawPath(spire, color = if (is1080p) SpireShadeColor else Color(0xFFBA6536))
+      if (is1080p) {
+        val lit =
+          scratchPath.apply {
+            reset()
+            moveTo(x - 34f * s, y)
+            lineTo(x - 16f * s, y - 92f * s)
+            lineTo(x + 2f * s, y - 94f * s)
+            lineTo(x + 2f * s, y)
+            close()
+          }
+        drawPath(lit, color = SpireLitColor)
+      }
     }
     else -> {
       // Dry desert scrub bush

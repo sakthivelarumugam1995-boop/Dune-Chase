@@ -156,6 +156,20 @@ data class ChaseHudSnapshot(
   val activeCallout: ActiveCallout? = null,
 )
 
+enum class RenderMode(
+  val key: String,
+  @param:StringRes val labelRes: Int,
+  @param:StringRes val descRes: Int,
+) {
+  TWO_D("2d", R.string.render_mode_2d, R.string.render_mode_desc_2d),
+  THREE_D("3d", R.string.render_mode_3d, R.string.render_mode_desc_3d);
+
+  companion object {
+    fun fromKey(key: String?): RenderMode =
+      entries.firstOrNull { it.key == key } ?: THREE_D
+  }
+}
+
 enum class GraphicsQuality(
   val key: String,
   @param:StringRes val labelRes: Int,
@@ -164,11 +178,12 @@ enum class GraphicsQuality(
 ) {
   SMOOTH("smooth", R.string.gfx_smooth, R.string.gfx_desc_smooth, 36),
   HIGH("high", R.string.gfx_high, R.string.gfx_desc_high, 52),
-  ULTRA("ultra", R.string.gfx_ultra, R.string.gfx_desc_ultra, 68);
+  ULTRA("ultra", R.string.gfx_ultra, R.string.gfx_desc_ultra, 68),
+  FHD_1080P("1080p", R.string.gfx_1080p, R.string.gfx_desc_1080p, 96);
 
   companion object {
     fun fromKey(key: String?): GraphicsQuality =
-      entries.firstOrNull { it.key == key } ?: ULTRA
+      entries.firstOrNull { it.key == key } ?: FHD_1080P
   }
 }
 
@@ -182,7 +197,8 @@ data class PlayerRecords(
   val bankedNitros: Int = 0,
   val bestTimesSec: Map<String, Float> = emptyMap(),
   val soundEnabled: Boolean = true,
-  val graphicsQuality: GraphicsQuality = GraphicsQuality.ULTRA,
+  val graphicsQuality: GraphicsQuality = GraphicsQuality.FHD_1080P,
+  val renderMode: RenderMode = RenderMode.THREE_D,
 ) {
   fun bestTimeFor(trail: DesertTrail): Float? = bestTimesSec[trail.key]
 }

@@ -9,6 +9,7 @@ import com.example.game.ChaseHudSnapshot
 import com.example.game.DesertTrail
 import com.example.game.GraphicsQuality
 import com.example.game.PlayerRecords
+import com.example.game.RenderMode
 import com.example.game.ScreenMode
 import com.example.game.SoundEffects
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ChaseViewModel @JvmOverloads constructor(
+class ChaseViewModel(
   application: Application,
 ) : AndroidViewModel(application) {
 
@@ -144,6 +145,12 @@ class ChaseViewModel @JvmOverloads constructor(
   fun setGraphicsQuality(quality: GraphicsQuality) {
     viewModelScope.launch {
       repository.setGraphicsQuality(quality)
+    }
+  }
+
+  fun setRenderMode(mode: RenderMode) {
+    viewModelScope.launch {
+      repository.setRenderMode(mode)
     }
   }
 

@@ -86,7 +86,9 @@ import com.example.game.ChaseEngine
 import com.example.game.ChaseHudSnapshot
 import com.example.game.DesertRenderCache
 import com.example.game.GraphicsQuality
+import com.example.game.RenderMode
 import com.example.game.ScreenMode
+import com.example.game.drawDesertChase2DScene
 import com.example.game.drawDesertChaseScene
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.CanyonBrown
@@ -109,7 +111,8 @@ fun ChaseScreen(
   viewModel: ChaseViewModel,
   screenMode: ScreenMode,
   hud: ChaseHudSnapshot,
-  graphicsQuality: GraphicsQuality = GraphicsQuality.ULTRA,
+  graphicsQuality: GraphicsQuality = GraphicsQuality.FHD_1080P,
+  renderMode: RenderMode = RenderMode.THREE_D,
 ) {
   val haptics = LocalHapticFeedback.current
   val renderCache = remember { DesertRenderCache() }
@@ -163,7 +166,11 @@ fun ChaseScreen(
   ) {
     // Full-bleed live sunlit desert chase Canvas (reads frameTickSec strictly in draw phase)
     Canvas(modifier = Modifier.fillMaxSize().testTag("desert_chase_canvas")) {
-      drawDesertChaseScene(viewModel.engine, frameTickSec.floatValue, graphicsQuality, renderCache)
+      if (renderMode == RenderMode.TWO_D) {
+        drawDesertChase2DScene(viewModel.engine, frameTickSec.floatValue, graphicsQuality, renderCache)
+      } else {
+        drawDesertChaseScene(viewModel.engine, frameTickSec.floatValue, graphicsQuality, renderCache)
+      }
     }
 
     // Minimalist Top HUD (safe-drawing padded for notch/status bar)
@@ -460,6 +467,31 @@ fun ChaseScreen(
               style = MaterialTheme.typography.displayMedium,
               color = EspressoInk,
             )
+            // Quick 2D / 3D rendering switch mid-hunt
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              RenderMode.entries.forEach { mode ->
+                val selected = mode == renderMode
+                Surface(
+                  onClick = { viewModel.setRenderMode(mode) },
+                  shape = RoundedCornerShape(14.dp),
+                  color = if (selected) NitroBlue else DuneSandLight,
+                  border = BorderStroke(1.5.dp, if (selected) EspressoInk.copy(alpha = 0.25f) else DesertGold.copy(alpha = 0.55f)),
+                  modifier = Modifier.weight(1f).height(48.dp).testTag("pause_render_${mode.key}"),
+                ) {
+                  Box(contentAlignment = Alignment.Center) {
+                    Text(
+                      text = stringResource(mode.labelRes),
+                      style = MaterialTheme.typography.labelLarge,
+                      color = if (selected) DuneCream else EspressoInk,
+                      maxLines = 1,
+                    )
+                  }
+                }
+              }
+            }
             Button(
               onClick = { viewModel.resumeHunt() },
               shape = RoundedCornerShape(16.dp),

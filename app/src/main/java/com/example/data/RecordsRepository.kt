@@ -13,6 +13,7 @@ import com.example.game.ChaseEngine
 import com.example.game.DesertTrail
 import com.example.game.GraphicsQuality
 import com.example.game.PlayerRecords
+import com.example.game.RenderMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -31,6 +32,7 @@ class RecordsRepository(private val context: Context) {
     val bankedNitros = intPreferencesKey("banked_nitros")
     val soundEnabled = booleanPreferencesKey("sound_enabled")
     val graphicsQuality = stringPreferencesKey("graphics_quality")
+    val renderMode = stringPreferencesKey("render_mode")
     fun bestTime(trailKey: String) = floatPreferencesKey("best_time_$trailKey")
   }
 
@@ -52,6 +54,7 @@ class RecordsRepository(private val context: Context) {
         bestTimesSec = bestMap,
         soundEnabled = prefs[Keys.soundEnabled] ?: true,
         graphicsQuality = GraphicsQuality.fromKey(prefs[Keys.graphicsQuality]),
+        renderMode = RenderMode.fromKey(prefs[Keys.renderMode]),
       )
     }
 
@@ -143,6 +146,12 @@ class RecordsRepository(private val context: Context) {
   suspend fun setGraphicsQuality(quality: GraphicsQuality) {
     context.duneChaseDataStore.edit { prefs ->
       prefs[Keys.graphicsQuality] = quality.key
+    }
+  }
+
+  suspend fun setRenderMode(mode: RenderMode) {
+    context.duneChaseDataStore.edit { prefs ->
+      prefs[Keys.renderMode] = mode.key
     }
   }
 }

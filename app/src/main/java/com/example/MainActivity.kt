@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 onExchangeCoins = { chaseViewModel.exchangeCoinsForNitro() },
                 onExchangeDiamonds = { chaseViewModel.exchangeDiamondsForNitro() },
                 onSelectGraphics = { chaseViewModel.setGraphicsQuality(it) },
+                onSelectRenderMode = { chaseViewModel.setRenderMode(it) },
                 onOpenWebsite = { page -> chaseViewModel.openWebsite(page) },
               )
             1 ->
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
                 screenMode = screenMode,
                 hud = hud,
                 graphicsQuality = records.graphicsQuality,
+                renderMode = records.renderMode,
               )
           }
         }
