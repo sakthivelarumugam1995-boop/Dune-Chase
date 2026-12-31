@@ -33,6 +33,8 @@ class RecordsRepository(private val context: Context) {
     val soundEnabled = booleanPreferencesKey("sound_enabled")
     val graphicsQuality = stringPreferencesKey("graphics_quality")
     val renderMode = stringPreferencesKey("render_mode")
+    val hasSeenTutorial = booleanPreferencesKey("has_seen_tutorial")
+    val lastSeenVersionCode = intPreferencesKey("last_seen_version_code")
     fun bestTime(trailKey: String) = floatPreferencesKey("best_time_$trailKey")
   }
 
@@ -55,6 +57,8 @@ class RecordsRepository(private val context: Context) {
         soundEnabled = prefs[Keys.soundEnabled] ?: true,
         graphicsQuality = GraphicsQuality.fromKey(prefs[Keys.graphicsQuality]),
         renderMode = RenderMode.fromKey(prefs[Keys.renderMode]),
+        hasSeenTutorial = prefs[Keys.hasSeenTutorial] ?: false,
+        lastSeenVersionCode = prefs[Keys.lastSeenVersionCode] ?: 0,
       )
     }
 
@@ -152,6 +156,18 @@ class RecordsRepository(private val context: Context) {
   suspend fun setRenderMode(mode: RenderMode) {
     context.duneChaseDataStore.edit { prefs ->
       prefs[Keys.renderMode] = mode.key
+    }
+  }
+
+  suspend fun setTutorialSeen(seen: Boolean = true) {
+    context.duneChaseDataStore.edit { prefs ->
+      prefs[Keys.hasSeenTutorial] = seen
+    }
+  }
+
+  suspend fun setLastSeenVersionCode(versionCode: Int) {
+    context.duneChaseDataStore.edit { prefs ->
+      prefs[Keys.lastSeenVersionCode] = versionCode
     }
   }
 }

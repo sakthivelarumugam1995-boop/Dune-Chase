@@ -182,6 +182,35 @@ private val BoulderLitColor = Color(0xFFD98752)
 private val CactusHighlightColor = Color(0xFF729652)
 private val SpireShadeColor = Color(0xFF8D4824)
 private val SpireLitColor = Color(0xFFD57B48)
+private val LensHaloColor = Color(0x3DFFCA58)
+private val LensGoldColor = Color(0x29FFD93D)
+private val LensCyanColor = Color(0x1C00E5FF)
+private val LensCoreColor = Color(0x29FFF9D6)
+private val LensOuterHaloColor = Color(0x1AFFCA58)
+private val MesaMidDuneColor = MesaMid.copy(alpha = 0.75f)
+private val ParticleSandBase = Color(0xFFEFC98A)
+private val NitroLineCyan = NitroCyan.copy(alpha = 0.42f)
+private val NitroLineGold = NitroGold.copy(alpha = 0.36f)
+private val CloudLowerColor = Color(0x52FFFFFF)
+private val CloudUpperColor = Color(0x45FFFFFF)
+private val GatePostHighlight = DesertGold.copy(alpha = 0.35f)
+private val BoulderOutlineColor = EspressoInk.copy(alpha = 0.25f)
+private val FeatherHaloColor = NitroGold.copy(alpha = 0.36f)
+private val CoinShadowColor = Color(0x45000000)
+private val CoinHaloColor = NitroGold.copy(alpha = 0.36f)
+private val CoinExtrudeColor = Color(0xFFB36D0D)
+private val CoinRim3DColor = Color(0xFFD98E16)
+private val CoinShine3DColor = Color(0xFFFFF8D0)
+private val DiamondShadowColor = NitroBlue.copy(alpha = 0.38f)
+private val DiamondTopFacetColor = Color(0xD9FFFFFF)
+private val DiamondOutlineColor = Color(0xE6FFFFFF)
+private val AcaciaShadowColor = Color(0x30432616)
+private val AcaciaTrunkColor = Color(0xFF5A3722)
+private val AcaciaLeafDark = Color(0xFF607740)
+private val AcaciaLeafLight = Color(0xFF7D9252)
+private val SpireFlatColor = Color(0xFFBA6536)
+private val ScrubDark3D = Color(0xFF839158)
+private val ScrubLight3D = Color(0xFF9AA76B)
 
 /**
  * Full-screen sunny desert 3D chase renderer for Dune Chase.
@@ -247,12 +276,12 @@ fun DrawScope.drawDesertChaseScene(
     val cy = h * 0.48f
     val dx = cx - sunX
     val dy = cy - sunY
-    drawCircle(color = SunHalo.copy(alpha = 0.24f), radius = w * 0.036f, center = Offset(sunX + dx * 0.45f, sunY + dy * 0.45f))
-    drawCircle(color = NitroGold.copy(alpha = 0.16f), radius = w * 0.058f, center = Offset(sunX + dx * 0.85f, sunY + dy * 0.85f))
-    drawCircle(color = NitroCyan.copy(alpha = 0.11f), radius = w * 0.024f, center = Offset(sunX + dx * 1.15f, sunY + dy * 1.15f))
+    drawCircle(color = LensHaloColor, radius = w * 0.036f, center = Offset(sunX + dx * 0.45f, sunY + dy * 0.45f))
+    drawCircle(color = LensGoldColor, radius = w * 0.058f, center = Offset(sunX + dx * 0.85f, sunY + dy * 0.85f))
+    drawCircle(color = LensCyanColor, radius = w * 0.024f, center = Offset(sunX + dx * 1.15f, sunY + dy * 1.15f))
     if (is1080p) {
-      drawCircle(color = SunCore.copy(alpha = 0.16f), radius = w * 0.016f, center = Offset(sunX + dx * 0.65f, sunY + dy * 0.65f))
-      drawCircle(color = SunHalo.copy(alpha = 0.10f), radius = w * 0.082f, center = Offset(sunX + dx * 1.38f, sunY + dy * 1.38f))
+      drawCircle(color = LensCoreColor, radius = w * 0.016f, center = Offset(sunX + dx * 0.65f, sunY + dy * 0.65f))
+      drawCircle(color = LensOuterHaloColor, radius = w * 0.082f, center = Offset(sunX + dx * 1.38f, sunY + dy * 1.38f))
     }
   }
 
@@ -489,16 +518,19 @@ fun DrawScope.drawDesertChaseScene(
     }
   }
 
-  // 5. Sand, gold feather, rock, and nitro particles
-  for (p in engine.particles) {
-    val alpha = (1f - p.age / p.life).coerceIn(0f, 1f)
+  // 5. Sand, gold feather, rock, and nitro particles (indexed loop avoids Iterator allocation)
+  val particles = engine.particles
+  for (i in 0 until particles.size) {
+    val p = particles[i]
+    val progress = p.age / p.life
+    val alpha = (1f - progress).coerceIn(0f, 1f)
     val px = p.x * w
     val py = p.y * h
-    val r = p.radius * (0.7f + 0.6f * (p.age / p.life))
+    val r = p.radius * (0.7f + 0.6f * progress)
     val col =
       when (p.kind) {
-        ParticleKind.SAND -> Color(0xFFEFC98A).copy(alpha = alpha * 0.62f)
-        ParticleKind.NITRO -> if ((p.age * 20f).toInt() % 2 == 0) NitroCyan.copy(alpha = alpha * 0.9f) else NitroGold.copy(alpha = alpha * 0.9f)
+        ParticleKind.SAND -> ParticleSandBase.copy(alpha = alpha * 0.62f)
+        ParticleKind.NITRO -> if (((p.age * 20f).toInt() and 1) == 0) NitroCyan.copy(alpha = alpha * 0.9f) else NitroGold.copy(alpha = alpha * 0.9f)
         ParticleKind.GOLD -> DesertGold.copy(alpha = alpha)
         ParticleKind.ROCK -> CanyonBrown.copy(alpha = alpha * 0.85f)
         ParticleKind.DIAMOND -> NitroCyan.copy(alpha = alpha)
@@ -548,7 +580,7 @@ fun DrawScope.drawDesertChaseScene(
       val inner = w * (0.34f + ((i * 37) % 10) * 0.015f)
       val outer = w * 0.86f
       drawLine(
-        color = if (i % 2 == 0) NitroCyan.copy(alpha = 0.42f) else NitroGold.copy(alpha = 0.36f),
+        color = if ((i and 1) == 0) NitroLineCyan else NitroLineGold,
         start = Offset(w * 0.5f + cos(angle) * inner, h * 0.46f + sin(angle) * inner * 1.1f),
         end = Offset(w * 0.5f + cos(angle) * outer, h * 0.46f + sin(angle) * outer * 1.1f),
         strokeWidth = 3.2f,
@@ -591,12 +623,12 @@ private fun DrawScope.drawTrapezoid(
 
 private fun DrawScope.drawCloudWisp(cx: Float, cy: Float, width: Float) {
   drawOval(
-    color = Color(0x52FFFFFF),
+    color = CloudLowerColor,
     topLeft = Offset(cx - width * 0.5f, cy),
     size = Size(width, width * 0.16f),
   )
   drawOval(
-    color = Color(0x45FFFFFF),
+    color = CloudUpperColor,
     topLeft = Offset(cx - width * 0.28f, cy - width * 0.07f),
     size = Size(width * 0.55f, width * 0.18f),
   )
@@ -648,7 +680,7 @@ private fun DrawScope.drawParallaxMesasAndDunes(
       lineTo(w * 2f, horizonY + 10f)
       close()
     }
-  drawPath(dunePath, color = MesaMid.copy(alpha = 0.75f))
+  drawPath(dunePath, color = MesaMidDuneColor)
 }
 
 private fun DrawScope.drawNitroGateArch(
@@ -689,37 +721,35 @@ private fun DrawScope.drawNitroGateArch(
   )
   if (is1080p) {
     drawRect(
-      color = DesertGold.copy(alpha = 0.35f),
+      color = GatePostHighlight,
       topLeft = Offset(leftX - poleW * 0.35f, leftY - archH),
       size = Size(poleW * 0.25f, archH),
     )
     drawRect(
-      color = DesertGold.copy(alpha = 0.35f),
+      color = GatePostHighlight,
       topLeft = Offset(rightX - poleW * 0.35f, rightY - archH),
       size = Size(poleW * 0.25f, archH),
     )
   }
 
-  // Enlarged glowing overhead NITRO banner beam
+  // Enlarged glowing overhead NITRO banner beam (layered solid bands — zero per-frame Shader allocation)
   val bannerH = (42f * s).coerceAtLeast(12f)
+  val bLeft = leftX - poleW * 0.5f
+  val bRight = rightX + poleW * 0.5f
+  val bWidth = (bRight - bLeft).coerceAtLeast(4f)
+  val bTop = leftY - archH
+  drawRect(color = NitroBlue, topLeft = Offset(bLeft, bTop), size = Size(bWidth, bannerH))
+  drawRect(color = NitroCyan, topLeft = Offset(bLeft + bWidth * 0.16f, bTop), size = Size(bWidth * 0.68f, bannerH))
+  drawRect(color = NitroGold, topLeft = Offset(bLeft + bWidth * 0.36f, bTop), size = Size(bWidth * 0.28f, bannerH))
   val bannerPath =
     scratchPath.apply {
       reset()
-      moveTo(leftX - poleW * 0.5f, leftY - archH)
-      lineTo(rightX + poleW * 0.5f, rightY - archH)
-      lineTo(rightX + poleW * 0.5f, rightY - archH + bannerH)
-      lineTo(leftX - poleW * 0.5f, leftY - archH + bannerH)
+      moveTo(bLeft, bTop)
+      lineTo(bRight, bTop)
+      lineTo(bRight, bTop + bannerH)
+      lineTo(bLeft, bTop + bannerH)
       close()
     }
-  drawPath(
-    bannerPath,
-    brush =
-      Brush.horizontalGradient(
-        colors = listOf(NitroBlue, NitroCyan, NitroGold, NitroCyan, NitroBlue),
-        startX = leftX,
-        endX = rightX,
-      ),
-  )
   drawPath(bannerPath, color = Color.White.copy(alpha = pulse), style = Stroke(width = (3.0f * s).coerceAtLeast(1.2f)))
 
   // Larger glowing energy beacons on top of each pole
@@ -786,7 +816,7 @@ private fun DrawScope.drawTrackProp(
           close()
         }
       drawPath(facet, color = BoulderLitColor)
-      drawPath(rock, color = EspressoInk.copy(alpha = 0.25f), style = Stroke(width = (if (is1080p) 2.4f else 2f) * s.coerceAtLeast(0.5f)))
+      drawPath(rock, color = BoulderOutlineColor, style = Stroke(width = (if (is1080p) 2.4f else 2f) * s.coerceAtLeast(0.5f)))
     }
     ObstacleKind.CACTUS -> {
       drawOval(
@@ -841,7 +871,7 @@ private fun DrawScope.drawTrackProp(
       val hover = sin(frameTimeSec * 5f + x * 0.05f) * 8f * s
       // Golden shimmer halo
       drawCircle(
-        color = NitroGold.copy(alpha = 0.36f),
+        color = FeatherHaloColor,
         radius = (26f * s).coerceAtLeast(6f),
         center = Offset(x, y - 36f * s + hover),
       )
@@ -865,33 +895,33 @@ private fun DrawScope.drawTrackProp(
       }
     }
     ObstacleKind.COIN -> {
-      val hover = sin(frameTimeSec * 6f + x * 0.04f) * 8f * s
+      val hover = sin(frameTimeSec * 6f + x * 0.04f) * 14f * s
       val spinX = 0.42f + 0.58f * kotlin.math.abs(cos(frameTimeSec * 4.2f + y * 0.03f))
-      val cy = y - 48f * s + hover
-      val r = (36f * s).coerceAtLeast(9f)
-      // Warm ground shadow
+      val r = (108f * s).coerceAtLeast(24f)
+      val cy = y - r - 12f * s + hover
+      // Warm ground shadow scaled for 3x coin
       drawOval(
-        color = Color(0x45000000),
-        topLeft = Offset(x - 26f * s, y - 5f * s),
-        size = Size(52f * s, 12f * s),
+        color = CoinShadowColor,
+        topLeft = Offset(x - 72f * s, y - 10f * s),
+        size = Size(144f * s, 26f * s),
       )
       // Radiant halo
       drawCircle(
-        color = NitroGold.copy(alpha = 0.42f),
-        radius = r * 1.48f,
+        color = CoinHaloColor,
+        radius = r * 1.38f,
         center = Offset(x, cy),
       )
       // 3D extruded coin rim edge thickness during spin
       if (is1080p) {
         drawOval(
-          color = Color(0xFFB36D0D),
-          topLeft = Offset(x - r * spinX + 5f * s, cy - r),
+          color = CoinExtrudeColor,
+          topLeft = Offset(x - r * spinX + 12f * s, cy - r),
           size = Size(r * 2f * spinX, r * 2f),
         )
       }
-      // Enlarged spinning gold coin disc
+      // 3x enlarged spinning gold coin disc
       drawOval(
-        color = Color(0xFFD98E16),
+        color = CoinRim3DColor,
         topLeft = Offset(x - r * spinX, cy - r),
         size = Size(r * 2f * spinX, r * 2f),
       )
@@ -902,29 +932,29 @@ private fun DrawScope.drawTrackProp(
       )
       // Crisp inner shine stripe
       drawOval(
-        color = Color(0xFFFFF8D0),
+        color = CoinShine3DColor,
         topLeft = Offset(x - r * 0.34f * spinX, cy - r * 0.5f),
         size = Size(r * 0.5f * spinX, r * 0.9f),
       )
     }
     ObstacleKind.DIAMOND -> {
-      val hover = sin(frameTimeSec * 5f + x * 0.03f) * 12f * s
-      val cy = y - 60f * s + hover
-      val rw = (38f * s).coerceAtLeast(10f)
-      val rh = (48f * s).coerceAtLeast(13f)
+      val hover = sin(frameTimeSec * 5f + x * 0.03f) * 18f * s
+      val rw = (114f * s).coerceAtLeast(26f)
+      val rh = (144f * s).coerceAtLeast(32f)
+      val cy = y - rh - 10f * s + hover
       val pulse = 0.72f + 0.28f * sin(frameTimeSec * 7f)
-      // Cool cyan shadow & radiant halo
+      // Cool cyan shadow & radiant halo scaled for 3x diamond
       drawOval(
-        color = NitroBlue.copy(alpha = 0.38f),
-        topLeft = Offset(x - 32f * s, y - 6f * s),
-        size = Size(64f * s, 15f * s),
+        color = DiamondShadowColor,
+        topLeft = Offset(x - 88f * s, y - 12f * s),
+        size = Size(176f * s, 32f * s),
       )
       drawCircle(
-        color = NitroCyan.copy(alpha = 0.42f * pulse),
-        radius = rw * 1.85f,
+        color = NitroCyan.copy(alpha = 0.36f * pulse),
+        radius = rw * 1.55f,
         center = Offset(x, cy),
       )
-      // Faceted diamond crystal silhouette
+      // Faceted 3x diamond crystal silhouette (multi-facet solid fills — zero per-frame Shader allocation)
       val gemPath =
         scratchPath.apply {
           reset()
@@ -934,15 +964,18 @@ private fun DrawScope.drawTrackProp(
           lineTo(x - rw, cy - rh * 0.15f)
           close()
         }
-      drawPath(
-        path = gemPath,
-        brush =
-          Brush.linearGradient(
-            colors = listOf(Color.White, NitroCyan, NitroBlue),
-            start = Offset(x - rw, cy - rh),
-            end = Offset(x + rw, cy + rh),
-          ),
-      )
+      drawPath(path = gemPath, color = NitroBlue)
+      // Bright cyan mid-crown facet
+      val midFacet =
+        scratchPath2.apply {
+          reset()
+          moveTo(x, cy - rh)
+          lineTo(x + rw * 0.86f, cy - rh * 0.15f)
+          lineTo(x, cy + rh * 0.52f)
+          lineTo(x - rw * 0.86f, cy - rh * 0.15f)
+          close()
+        }
+      drawPath(path = midFacet, color = NitroCyan)
       // Upper left bright facet highlight
       val topFacet =
         scratchPath2.apply {
@@ -953,11 +986,11 @@ private fun DrawScope.drawTrackProp(
           lineTo(x + rw * 0.45f, cy - rh * 0.15f)
           close()
         }
-      drawPath(topFacet, color = Color.White.copy(alpha = 0.85f))
+      drawPath(topFacet, color = DiamondTopFacetColor)
       drawPath(
         gemPath,
-        color = Color.White.copy(alpha = 0.9f),
-        style = Stroke(width = (2.2f * s).coerceAtLeast(1f)),
+        color = DiamondOutlineColor,
+        style = Stroke(width = (4.2f * s).coerceAtLeast(1.5f)),
       )
     }
   }
@@ -976,30 +1009,30 @@ private fun DrawScope.drawSceneryItem(
     0 -> {
       // Classic savanna flat-top acacia tree
       drawOval(
-        color = Color(0x30432616),
+        color = AcaciaShadowColor,
         topLeft = Offset(x - 42f * s, y - 6f * s),
         size = Size(84f * s, 14f * s),
       )
       drawLine(
-        color = Color(0xFF5A3722),
+        color = AcaciaTrunkColor,
         start = Offset(x, y),
         end = Offset(x - 4f * s, y - 78f * s),
         strokeWidth = (9f * s).coerceAtLeast(2f),
         cap = StrokeCap.Round,
       )
       drawLine(
-        color = Color(0xFF5A3722),
+        color = AcaciaTrunkColor,
         start = Offset(x - 2f * s, y - 48f * s),
         end = Offset(x + 26f * s, y - 76f * s),
         strokeWidth = (5f * s).coerceAtLeast(1.4f),
       )
       drawOval(
-        color = Color(0xFF607740),
+        color = AcaciaLeafDark,
         topLeft = Offset(x - 62f * s, y - 96f * s),
         size = Size(124f * s, 26f * s),
       )
       drawOval(
-        color = Color(0xFF7D9252),
+        color = AcaciaLeafLight,
         topLeft = Offset(x - 44f * s, y - 102f * s),
         size = Size(84f * s, 18f * s),
       )
@@ -1044,7 +1077,7 @@ private fun DrawScope.drawSceneryItem(
           lineTo(x + 32f * s, y)
           close()
         }
-      drawPath(spire, color = if (is1080p) SpireShadeColor else Color(0xFFBA6536))
+      drawPath(spire, color = if (is1080p) SpireShadeColor else SpireFlatColor)
       if (is1080p) {
         val lit =
           scratchPath.apply {
@@ -1061,12 +1094,12 @@ private fun DrawScope.drawSceneryItem(
     else -> {
       // Dry desert scrub bush
       drawOval(
-        color = Color(0xFF839158),
+        color = ScrubDark3D,
         topLeft = Offset(x - 24f * s, y - 20f * s),
         size = Size(48f * s, 24f * s),
       )
       drawOval(
-        color = Color(0xFF9AA76B),
+        color = ScrubLight3D,
         topLeft = Offset(x - 14f * s, y - 26f * s),
         size = Size(28f * s, 18f * s),
       )

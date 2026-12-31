@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -70,6 +72,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -114,6 +117,7 @@ fun ChaseScreen(
   graphicsQuality: GraphicsQuality = GraphicsQuality.FHD_1080P,
   renderMode: RenderMode = RenderMode.THREE_D,
 ) {
+  val context = LocalContext.current
   val haptics = LocalHapticFeedback.current
   val renderCache = remember { DesertRenderCache() }
   val frameTickSec = remember { mutableFloatStateOf(0f) }
@@ -435,15 +439,36 @@ fun ChaseScreen(
             }
           }
 
-          NitroButton(
-            hud = hud,
-            frameTickProvider = { frameTickSec.floatValue },
-            onClick = {
-              if (viewModel.onActivateNitro()) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+          Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (hud.nitroCharges > 0 && hud.nitroUsedCount == 0 && !hud.nitroActive) {
+              Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = NitroBlue.copy(alpha = 0.94f),
+                border = BorderStroke(1.5.dp, NitroGold),
+              ) {
+                Text(
+                  text = stringResource(R.string.tooltip_tap_nitro),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = DuneCream,
+                  maxLines = 1,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
               }
-            },
-          )
+            }
+
+            NitroButton(
+              hud = hud,
+              frameTickProvider = { frameTickSec.floatValue },
+              onClick = {
+                if (viewModel.onActivateNitro()) {
+                  haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+              },
+            )
+          }
         }
       }
     }
@@ -645,6 +670,40 @@ fun ChaseScreen(
                 modifier = Modifier.weight(1f).height(48.dp).testTag("result_home_button"),
               ) {
                 Text(stringResource(R.string.action_trails), style = MaterialTheme.typography.labelMedium, color = CanyonBrown)
+              }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              OutlinedButton(
+                onClick = {
+                  AppActions.shareResult(
+                    context = context,
+                    caught = caught,
+                    distanceKm = hud.foxDistanceKm,
+                    elapsedSec = hud.elapsedSec,
+                    peakSpeedKmh = hud.peakOstrichSpeedKmh.roundToInt(),
+                  )
+                },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.5.dp, NitroBlue),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("result_share_button"),
+              ) {
+                Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.cd_share_app), tint = NitroBlue, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(stringResource(R.string.action_share_app), style = MaterialTheme.typography.labelMedium, color = NitroBlue, maxLines = 1)
+              }
+              OutlinedButton(
+                onClick = { AppActions.rateApp(context) },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.5.dp, DesertGold),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("result_rate_button"),
+              ) {
+                Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.cd_rate_app), tint = DesertGold, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(stringResource(R.string.action_rate_app), style = MaterialTheme.typography.labelMedium, color = EspressoInk, maxLines = 1)
               }
             }
           }

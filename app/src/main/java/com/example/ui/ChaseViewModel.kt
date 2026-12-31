@@ -46,6 +46,9 @@ class ChaseViewModel(
   private val _hud = MutableStateFlow(ChaseHudSnapshot())
   val hud: StateFlow<ChaseHudSnapshot> = _hud.asStateFlow()
 
+  private val _recordsLoaded = MutableStateFlow(false)
+  val recordsLoaded: StateFlow<Boolean> = _recordsLoaded.asStateFlow()
+
   private var lastResultNewBest = false
   private var hudAccumSec = 0f
   private var lastCalloutId = -1
@@ -58,7 +61,8 @@ class ChaseViewModel(
   init {
     engine.startNewChase(DesertTrail.SUNBURST, startActive = false)
     viewModelScope.launch {
-      records.collect { rec ->
+      repository.recordsFlow.collect { rec ->
+        _recordsLoaded.value = true
         sound.enabled = rec.soundEnabled
         pushHudSnapshot()
       }
@@ -126,7 +130,7 @@ class ChaseViewModel(
   fun openWebsite(page: String = "index.html") {
     val safePage =
       when (page) {
-        "privacy.html", "terms.html" -> page
+        "privacy.html", "terms.html", "index.html#community" -> page
         else -> "index.html"
       }
     _websitePage.value = safePage
@@ -151,6 +155,18 @@ class ChaseViewModel(
   fun setRenderMode(mode: RenderMode) {
     viewModelScope.launch {
       repository.setRenderMode(mode)
+    }
+  }
+
+  fun markTutorialSeen() {
+    viewModelScope.launch {
+      repository.setTutorialSeen(true)
+    }
+  }
+
+  fun markUpdateSeen(versionCode: Int) {
+    viewModelScope.launch {
+      repository.setLastSeenVersionCode(versionCode)
     }
   }
 

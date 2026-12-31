@@ -3,7 +3,6 @@ package com.example.game
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -29,6 +28,26 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val OstrichBoostShadow = NitroFlame.copy(alpha = 0.45f)
+private val OstrichNormalShadow = Color(0x4A432616)
+private val CartoonDustColor = Color(0xCCFFF4D8)
+private val InkOutlineSoft = EspressoInk.copy(alpha = 0.25f)
+private val PounceRingGold = NitroGold.copy(alpha = 0.85f)
+private val OstrichWheelTint = OstrichSkin.copy(alpha = 0.32f)
+private val OstrichWheelRing = Color(0x88FFF6E5)
+private val OstrichWheelBlur = Color(0xFFD69A86)
+private val OstrichLegShade = Color(0xFFB77B69)
+private val OstrichRimWarm = Color(0x88FFE9B0)
+private val BeaconRed = Color(0xFFD93829)
+private val FoxNitroShadow = NitroCyan.copy(alpha = 0.38f)
+private val FoxNormalShadow = Color(0x523E2110)
+private val FoxNitroDust = NitroGold.copy(alpha = 0.65f)
+private val FoxWheelTint = FoxRusset.copy(alpha = 0.35f)
+private val RimGoldSoft = DesertGold.copy(alpha = 0.8f)
+private val FoxCrownGlint = Color(0xAAFFF5CC)
+private val NitroOuterConeColor = NitroBlue.copy(alpha = 0.72f)
+private val NitroMidConeColor = NitroCyan.copy(alpha = 0.92f)
+
 /**
  * Draws the articulated sprinting ostrich (prey) with classic slapstick cartoon motion:
  * spinning wheel-blur legs at high speed, billowing comic dust clouds, and bold ink outlines.
@@ -51,12 +70,12 @@ fun DrawScope.drawOstrichRunner(
 
   // Ground shadow
   drawOval(
-    color = if (isBoostActive) NitroFlame.copy(alpha = 0.45f) else Color(0x4A432616),
+    color = if (isBoostActive) OstrichBoostShadow else OstrichNormalShadow,
     topLeft = Offset(centerX - 32f * s, footY - 5f * s),
     size = Size(64f * s, 14f * s),
   )
 
-  // Blazing turbo boost flame behind ostrich every 5 km!
+  // Blazing turbo boost flame behind ostrich every 5 km (layered polygons — zero Shader allocation!)
   if (isBoostActive) {
     val flicker = 1f + sin(stridePhase * 7f) * 0.18f
     val flamePath =
@@ -67,15 +86,16 @@ fun DrawScope.drawOstrichRunner(
         lineTo(centerX + 24f * s, footY - 18f * s)
         close()
       }
-    drawPath(
-      path = flamePath,
-      brush =
-        Brush.verticalGradient(
-          colors = listOf(NitroGold, NitroFlame, Color(0x00D93829)),
-          startY = footY - 18f * s,
-          endY = footY + 36f * s * flicker,
-        ),
-    )
+    drawPath(path = flamePath, color = NitroFlame)
+    val corePath =
+      scratchPath.apply {
+        reset()
+        moveTo(centerX - 13f * s, footY - 18f * s)
+        lineTo(centerX, footY + 18f * s * flicker)
+        lineTo(centerX + 13f * s, footY - 18f * s)
+        close()
+      }
+    drawPath(path = corePath, color = NitroGold)
   }
 
   // Cartoon billowing dust cloud puffs directly beneath fast-moving feet
@@ -86,12 +106,12 @@ fun DrawScope.drawOstrichRunner(
     val rise = abs(cos(phaseOff)) * 10f * s
     val r = (9f + p * 4f) * puffScale
     drawCircle(
-      color = Color(0xCCFFF4D8),
+      color = CartoonDustColor,
       radius = r,
       center = Offset(centerX + drift, footY - 2f * s - rise * 0.4f),
     )
     drawCircle(
-      color = EspressoInk.copy(alpha = 0.25f),
+      color = InkOutlineSoft,
       radius = r,
       center = Offset(centerX + drift, footY - 2f * s - rise * 0.4f),
       style = Stroke(width = (1.5f * s).coerceAtLeast(0.8f)),
@@ -102,7 +122,7 @@ fun DrawScope.drawOstrichRunner(
   if (showPounceRing) {
     val pulse = 1f + sin(stridePhase * 2.2f) * 0.14f
     drawOval(
-      color = NitroGold.copy(alpha = 0.85f),
+      color = PounceRingGold,
       topLeft = Offset(centerX - 44f * s * pulse, footY - 12f * s * pulse),
       size = Size(88f * s * pulse, 24f * s * pulse),
       style = Stroke(width = (3.5f * s).coerceAtLeast(1.8f)),
@@ -122,12 +142,12 @@ fun DrawScope.drawOstrichRunner(
         val wheelR = 20f * s
         val wheelCenter = Offset(0f, -15f * s)
         drawCircle(
-          color = OstrichSkin.copy(alpha = 0.32f),
+          color = OstrichWheelTint,
           radius = wheelR,
           center = wheelCenter,
         )
         drawCircle(
-          color = Color(0x88FFF6E5),
+          color = OstrichWheelRing,
           radius = wheelR * 0.85f,
           center = wheelCenter,
           style = Stroke(width = (3.6f * s).coerceAtLeast(1.4f)),
@@ -135,7 +155,7 @@ fun DrawScope.drawOstrichRunner(
         for (k in 0..3) {
           val ang = stridePhase * 2.6f + k * 1.57f
           drawArc(
-            color = Color(0xFFD69A86),
+            color = OstrichWheelBlur,
             startAngle = (ang * 57.3f) % 360f,
             sweepAngle = 68f,
             useCenter = false,
@@ -155,7 +175,7 @@ fun DrawScope.drawOstrichRunner(
           cap = StrokeCap.Round,
         )
         drawLine(
-          color = Color(0xFFB77B69),
+          color = OstrichLegShade,
           start = Offset(-13f * s, -12f * s + legL * 0.45f),
           end = Offset(-10f * s, (legL * 0.25f).coerceAtMost(2f * s)),
           strokeWidth = (legStroke * 0.85f).coerceAtLeast(1.5f),
@@ -169,7 +189,7 @@ fun DrawScope.drawOstrichRunner(
           cap = StrokeCap.Round,
         )
         drawLine(
-          color = Color(0xFFB77B69),
+          color = OstrichLegShade,
           start = Offset(13f * s, -12f * s + legR * 0.45f),
           end = Offset(10f * s, (legR * 0.25f).coerceAtMost(2f * s)),
           strokeWidth = (legStroke * 0.85f).coerceAtLeast(1.5f),
@@ -215,7 +235,7 @@ fun DrawScope.drawOstrichRunner(
       )
       // Cel-shaded sunlit rim highlight (fiery flame tint during 5 km boost)
       drawArc(
-        color = if (isBoostActive) NitroGold else Color(0x88FFE9B0),
+        color = if (isBoostActive) NitroGold else OstrichRimWarm,
         startAngle = 200f,
         sweepAngle = 140f,
         useCenter = false,
@@ -317,7 +337,7 @@ fun DrawScope.drawOstrichRunner(
         lineTo(centerX, arrowY + 4f)
         close()
       }
-    drawPath(chevron, color = Color(0xFFD93829))
+    drawPath(chevron, color = BeaconRed)
     drawPath(chevron, color = Color.White, style = Stroke(width = 2.2f, join = StrokeJoin.Round))
   }
 }
@@ -347,7 +367,7 @@ fun DrawScope.drawFoxRunner(
 
   // Warm grounded shadow on desert sand
   drawOval(
-    color = if (isNitroActive) NitroCyan.copy(alpha = 0.38f) else Color(0x523E2110),
+    color = if (isNitroActive) FoxNitroShadow else FoxNormalShadow,
     topLeft = Offset(centerX - 44f * s, footY - 6f * s),
     size = Size(88f * s, 20f * s),
   )
@@ -358,8 +378,8 @@ fun DrawScope.drawFoxRunner(
     val puffR = (9f + abs(sin(stridePhase + i * 1.6f)) * 7f) * s
     val puffX = centerX + side * 26f * s
     val puffY = footY - 4f * s - abs(cos(stridePhase + i * 1.2f)) * 6f * s
-    drawCircle(color = if (isNitroActive) NitroGold.copy(alpha = 0.65f) else Color(0xCCFFF4D8), radius = puffR, center = Offset(puffX, puffY))
-    drawCircle(color = EspressoInk.copy(alpha = 0.25f), radius = puffR, center = Offset(puffX, puffY), style = Stroke(width = 1.6f * s))
+    drawCircle(color = if (isNitroActive) FoxNitroDust else CartoonDustColor, radius = puffR, center = Offset(puffX, puffY))
+    drawCircle(color = InkOutlineSoft, radius = puffR, center = Offset(puffX, puffY), style = Stroke(width = 1.6f * s))
   }
 
   // Slipstream wind arcs curving past fox when drafting
@@ -376,7 +396,7 @@ fun DrawScope.drawFoxRunner(
     )
   }
 
-  // Nitro jet cone behind fox!
+  // Nitro jet cone behind fox (layered solid polygons — zero per-frame Shader allocation!)
   if (isNitroActive) {
     val flicker = 1f + sin(stridePhase * 8f) * 0.16f
     val outerFlame =
@@ -387,32 +407,34 @@ fun DrawScope.drawFoxRunner(
         lineTo(centerX + 30f * s, footY - 26f * s)
         close()
       }
-    drawPath(
-      path = outerFlame,
-      brush =
-        Brush.verticalGradient(
-          colors = listOf(NitroCyan.copy(alpha = 0.94f), NitroBlue.copy(alpha = 0.72f), Color.Transparent),
-          startY = footY - 26f * s,
-          endY = footY + 56f * s * flicker,
-        ),
-    )
-    val coreFlame =
+    drawPath(path = outerFlame, color = NitroOuterConeColor)
+    val midFlame =
+      scratchPath.apply {
+        reset()
+        moveTo(centerX - 22f * s, footY - 24f * s)
+        lineTo(centerX, footY + 38f * s * flicker)
+        lineTo(centerX + 22f * s, footY - 24f * s)
+        close()
+      }
+    drawPath(path = midFlame, color = NitroMidConeColor)
+    val goldFlame =
       scratchPath.apply {
         reset()
         moveTo(centerX - 14f * s, footY - 22f * s)
-        lineTo(centerX, footY + 28f * s * flicker)
+        lineTo(centerX, footY + 26f * s * flicker)
         lineTo(centerX + 14f * s, footY - 22f * s)
         close()
       }
-    drawPath(
-      path = coreFlame,
-      brush =
-        Brush.verticalGradient(
-          colors = listOf(Color.White, NitroGold, NitroFlame.copy(alpha = 0f)),
-          startY = footY - 22f * s,
-          endY = footY + 30f * s * flicker,
-        ),
-    )
+    drawPath(path = goldFlame, color = NitroGold)
+    val coreFlame =
+      scratchPath.apply {
+        reset()
+        moveTo(centerX - 8f * s, footY - 22f * s)
+        lineTo(centerX, footY + 11f * s * flicker)
+        lineTo(centerX + 8f * s, footY - 22f * s)
+        close()
+      }
+    drawPath(path = coreFlame, color = Color.White)
   }
 
   translate(left = centerX, top = footY - bob) {
@@ -421,7 +443,7 @@ fun DrawScope.drawFoxRunner(
         // Slapstick spinning wheel-legs during NITRO!
         val wheelR = 23f * s
         val center = Offset(0f, -18f * s)
-        drawCircle(color = FoxRusset.copy(alpha = 0.35f), radius = wheelR, center = center)
+        drawCircle(color = FoxWheelTint, radius = wheelR, center = center)
         for (k in 0..3) {
           val ang = stridePhase * 3.0f + k * 1.57f
           drawArc(
@@ -476,7 +498,7 @@ fun DrawScope.drawFoxRunner(
       )
       // Golden/nitro rim glow along back
       drawArc(
-        color = if (isNitroActive) NitroCyan else DesertGold.copy(alpha = 0.8f),
+        color = if (isNitroActive) NitroCyan else RimGoldSoft,
         startAngle = 195f,
         sweepAngle = 150f,
         useCenter = false,
@@ -575,7 +597,7 @@ fun DrawScope.drawFoxRunner(
 
       // Sunny rim glint on crown
       drawArc(
-        color = if (isNitroActive) NitroCyan else Color(0xAAFFF5CC),
+        color = if (isNitroActive) NitroCyan else FoxCrownGlint,
         startAngle = 215f,
         sweepAngle = 110f,
         useCenter = false,

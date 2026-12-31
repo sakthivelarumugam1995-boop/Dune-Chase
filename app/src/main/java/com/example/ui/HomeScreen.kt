@@ -32,16 +32,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Terrain
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,11 +56,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -99,6 +107,7 @@ import java.util.Locale
 fun HomeScreen(
   selectedTrail: DesertTrail,
   records: PlayerRecords,
+  recordsLoaded: Boolean,
   onSelectTrail: (DesertTrail) -> Unit,
   onStartHunt: () -> Unit,
   onToggleSound: () -> Unit,
@@ -106,10 +115,24 @@ fun HomeScreen(
   onExchangeDiamonds: () -> Unit,
   onSelectGraphics: (GraphicsQuality) -> Unit,
   onSelectRenderMode: (RenderMode) -> Unit,
+  onTutorialSeen: () -> Unit,
+  onUpdateSeen: () -> Unit,
   onOpenWebsite: (String) -> Unit,
 ) {
+  val context = LocalContext.current
   var showRecordsSheet by remember { mutableStateOf(false) }
   var showExchangeSheet by remember { mutableStateOf(false) }
+  var showTutorialDialog by remember { mutableStateOf(false) }
+  var showCommunitySheet by remember { mutableStateOf(false) }
+  var showUpdatesSheet by remember { mutableStateOf(false) }
+
+  val hasNewUpdate = recordsLoaded && records.lastSeenVersionCode < BuildConfig.VERSION_CODE
+
+  LaunchedEffect(recordsLoaded, records.hasSeenTutorial) {
+    if (recordsLoaded && !records.hasSeenTutorial) {
+      showTutorialDialog = true
+    }
+  }
 
   val motion = rememberInfiniteTransition(label = "home_ambient")
   val foxBob =
@@ -293,6 +316,41 @@ fun HomeScreen(
               contentDescription = stringResource(R.string.cd_sound_toggle),
               tint = EspressoInk,
               modifier = Modifier.size(22.dp),
+            )
+          }
+        }
+      }
+
+      if (hasNewUpdate) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Surface(
+          onClick = { showUpdatesSheet = true },
+          shape = RoundedCornerShape(18.dp),
+          color = NitroBlue.copy(alpha = 0.92f),
+          border = BorderStroke(1.2.dp, NitroCyan),
+          modifier = Modifier.fillMaxWidth().testTag("update_banner_button"),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.NewReleases,
+              contentDescription = stringResource(R.string.cd_updates_button),
+              tint = NitroGold,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = stringResource(R.string.update_banner_text),
+              style = MaterialTheme.typography.labelMedium,
+              color = DuneCream,
+              modifier = Modifier.weight(1f),
+            )
+            Text(
+              text = stringResource(R.string.action_updates),
+              style = MaterialTheme.typography.labelSmall,
+              color = NitroGold,
             )
           }
         }
@@ -570,6 +628,93 @@ fun HomeScreen(
           }
         }
       }
+
+      Spacer(modifier = Modifier.height(12.dp))
+
+      // Quick Desert Hub Action Strip: Guide, Community, Share, Rate
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        HubActionTile(
+          icon = Icons.AutoMirrored.Rounded.HelpOutline,
+          label = stringResource(R.string.action_guide),
+          tint = NitroCyan,
+          testTag = "hub_guide_button",
+          modifier = Modifier.weight(1f),
+          onClick = { showTutorialDialog = true },
+        )
+        HubActionTile(
+          icon = Icons.Rounded.Forum,
+          label = stringResource(R.string.action_community),
+          tint = NitroGold,
+          testTag = "hub_community_button",
+          modifier = Modifier.weight(1f),
+          onClick = { showCommunitySheet = true },
+        )
+        HubActionTile(
+          icon = Icons.Rounded.Share,
+          label = stringResource(R.string.action_share_app),
+          tint = DuneCream,
+          testTag = "hub_share_button",
+          modifier = Modifier.weight(1f),
+          onClick = { AppActions.shareApp(context) },
+        )
+        HubActionTile(
+          icon = Icons.Rounded.Star,
+          label = stringResource(R.string.action_rate_app),
+          tint = DesertGold,
+          testTag = "hub_rate_button",
+          modifier = Modifier.weight(1f),
+          onClick = { AppActions.rateApp(context) },
+        )
+      }
+      Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    if (showTutorialDialog) {
+      TutorialDialog(
+        onDismiss = {
+          showTutorialDialog = false
+          onTutorialSeen()
+        },
+      )
+    }
+
+    if (showUpdatesSheet) {
+      ModalBottomSheet(
+        onDismissRequest = {
+          showUpdatesSheet = false
+          onUpdateSeen()
+        },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DuneCream,
+      ) {
+        WhatsNewSheetContent(
+          onShare = { AppActions.shareApp(context) },
+          onClose = {
+            showUpdatesSheet = false
+            onUpdateSeen()
+          },
+        )
+      }
+    }
+
+    if (showCommunitySheet) {
+      ModalBottomSheet(
+        onDismissRequest = { showCommunitySheet = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DuneCream,
+      ) {
+        CommunitySheetContent(
+          records = records,
+          onOpenWebHub = {
+            showCommunitySheet = false
+            onOpenWebsite("index.html#community")
+          },
+          onClose = { showCommunitySheet = false },
+        )
+      }
     }
 
     if (showRecordsSheet) {
@@ -582,6 +727,10 @@ fun HomeScreen(
           records = records,
           onSelectGraphics = onSelectGraphics,
           onSelectRenderMode = onSelectRenderMode,
+          onOpenUpdates = {
+            showRecordsSheet = false
+            showUpdatesSheet = true
+          },
           onOpenLegalPage = { page ->
             showRecordsSheet = false
             onOpenWebsite(page)
@@ -795,9 +944,11 @@ private fun RecordsSheetContent(
   records: PlayerRecords,
   onSelectGraphics: (GraphicsQuality) -> Unit,
   onSelectRenderMode: (RenderMode) -> Unit,
+  onOpenUpdates: () -> Unit,
   onOpenLegalPage: (String) -> Unit,
   onClose: () -> Unit,
 ) {
+  val context = LocalContext.current
   Column(
     modifier =
       Modifier.fillMaxWidth()
@@ -916,6 +1067,31 @@ private fun RecordsSheetContent(
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      OutlinedButton(
+        onClick = { AppActions.rateApp(context) },
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.5.dp, DesertGold),
+        modifier = Modifier.weight(1f).height(48.dp).testTag("records_rate_button"),
+      ) {
+        Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.cd_rate_app), tint = DesertGold, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(stringResource(R.string.action_rate_app), style = MaterialTheme.typography.labelSmall, color = EspressoInk, maxLines = 1)
+      }
+      OutlinedButton(
+        onClick = { AppActions.shareApp(context) },
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.5.dp, NitroBlue),
+        modifier = Modifier.weight(1f).height(48.dp).testTag("records_share_button"),
+      ) {
+        Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.cd_share_app), tint = NitroBlue, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(stringResource(R.string.action_share_app), style = MaterialTheme.typography.labelSmall, color = NitroBlue, maxLines = 1)
+      }
+    }
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       TextButton(
@@ -946,11 +1122,16 @@ private fun RecordsSheetContent(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(
-        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-        style = MaterialTheme.typography.labelSmall,
-        color = CanyonBrown.copy(alpha = 0.78f),
-      )
+      TextButton(
+        onClick = onOpenUpdates,
+        modifier = Modifier.testTag("records_updates_button"),
+      ) {
+        Text(
+          text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${stringResource(R.string.updates_title)}",
+          style = MaterialTheme.typography.labelSmall,
+          color = SunTerracotta,
+        )
+      }
       TextButton(
         onClick = onClose,
         modifier = Modifier.testTag("close_records_button"),
@@ -961,6 +1142,44 @@ private fun RecordsSheetContent(
           color = SunTerracotta,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun HubActionTile(
+  icon: ImageVector,
+  label: String,
+  tint: Color,
+  testTag: String,
+  modifier: Modifier = Modifier,
+  onClick: () -> Unit,
+) {
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(16.dp),
+    color = EspressoInk.copy(alpha = 0.80f),
+    border = BorderStroke(1.2.dp, DesertGold.copy(alpha = 0.65f)),
+    modifier = modifier.testTag(testTag),
+  ) {
+    Column(
+      modifier = Modifier.height(58.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = tint,
+        modifier = Modifier.size(18.dp),
+      )
+      Spacer(modifier = Modifier.height(3.dp))
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+        color = DuneCream,
+        maxLines = 1,
+      )
     }
   }
 }

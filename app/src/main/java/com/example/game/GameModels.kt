@@ -116,7 +116,7 @@ data class DustParticle(
   var age: Float,
   var life: Float,
   var radius: Float,
-  val kind: ParticleKind,
+  var kind: ParticleKind,
 )
 
 data class ActiveCallout(
@@ -199,6 +199,8 @@ data class PlayerRecords(
   val soundEnabled: Boolean = true,
   val graphicsQuality: GraphicsQuality = GraphicsQuality.FHD_1080P,
   val renderMode: RenderMode = RenderMode.THREE_D,
+  val hasSeenTutorial: Boolean = false,
+  val lastSeenVersionCode: Int = 0,
 ) {
   fun bestTimeFor(trail: DesertTrail): Float? = bestTimesSec[trail.key]
 }

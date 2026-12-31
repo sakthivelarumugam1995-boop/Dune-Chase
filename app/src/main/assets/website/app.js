@@ -506,23 +506,23 @@
       if (!pt) continue;
       const s = pt.s;
       if (prop.kind === "coin") {
-        const r = Math.max(6, 20 * s);
-        const hover = Math.sin(state.frameTime * 6 + i) * 5 * s;
-        ctx.fillStyle = "rgba(247, 201, 72, 0.35)";
+        const r = Math.max(16, 60 * s);
+        const hover = Math.sin(state.frameTime * 6 + i) * 8 * s;
+        ctx.fillStyle = "rgba(247, 201, 72, 0.32)";
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y - r - 6 * s + hover, r * 1.45, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y - r - 6 * s + hover, r * 1.32, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#f7c948";
         ctx.beginPath();
         ctx.arc(pt.x, pt.y - r - 6 * s + hover, r, 0, Math.PI * 2);
         ctx.fill();
       } else if (prop.kind === "diamond") {
-        const rw = Math.max(7, 20 * s);
-        const rh = Math.max(9, 26 * s);
-        const cy = pt.y - rh - 8 * s + Math.sin(state.frameTime * 5) * 6 * s;
+        const rw = Math.max(18, 60 * s);
+        const rh = Math.max(22, 78 * s);
+        const cy = pt.y - rh - 8 * s + Math.sin(state.frameTime * 5) * 10 * s;
         ctx.fillStyle = "#00d2ff";
         ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(pt.x, cy - rh);
         ctx.lineTo(pt.x + rw, cy);

@@ -1,6 +1,6 @@
 {
   "name": "Dune Chase",
-  "description": "Sunlit desert highway chase game where a fox hunts an accelerating ostrich with coins, diamonds, 2 km nitro boosts, 5 km ostrich turbos, and an in-app companion website.",
+  "description": "Fast-paced desert highway runner and arcade chase game. Guide a desert fox in 2D or 3D 1080p mode, collect giant coins and diamonds, dodge boulders, and trigger 85 km/h Nitro boosts to catch the sprinting ostrich.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

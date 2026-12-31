@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.timberline.hqkmpz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 6
-    versionName = "3.3"
+    versionCode = 8
+    versionName = "3.5"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

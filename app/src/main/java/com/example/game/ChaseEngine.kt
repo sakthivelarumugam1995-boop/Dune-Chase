@@ -139,6 +139,7 @@ class ChaseEngine {
   val props = ArrayList<TrackProp>(48)
   val scenery = ArrayList<RoadsideScenery>(96)
   val particles = ArrayList<DustParticle>(140)
+  private val particlePool = ArrayList<DustParticle>(160)
 
   private var activeCallout: ActiveCallout? = null
   private var activeCalloutRemainingSec: Float = 0f
@@ -238,7 +239,7 @@ class ChaseEngine {
 
     props.clear()
     scenery.clear()
-    particles.clear()
+    recycleAllParticles()
     populateWorldAhead()
   }
 
@@ -420,8 +421,9 @@ class ChaseEngine {
       closedInCalledOut = false
     }
 
-    // Check prop collisions near fox.
-    for (prop in props) {
+    // Check prop collisions near fox (indexed loop avoids Iterator allocation).
+    for (i in 0 until props.size) {
+      val prop = props[i]
       if (prop.interacted) continue
       val dz = prop.distKm - foxDistanceKm
       if (dz in -0.018f..0.024f) {
@@ -584,23 +586,54 @@ class ChaseEngine {
     }
   }
 
+  private fun recycleAllParticles() {
+    for (i in 0 until particles.size) {
+      if (particlePool.size < 180) particlePool.add(particles[i])
+    }
+    particles.clear()
+  }
+
+  private fun acquireParticle(
+    x: Float,
+    y: Float,
+    vx: Float,
+    vy: Float,
+    life: Float,
+    radius: Float,
+    kind: ParticleKind,
+  ) {
+    val p =
+      if (particlePool.isNotEmpty()) {
+        particlePool.removeAt(particlePool.size - 1).apply {
+          this.x = x
+          this.y = y
+          this.vx = vx
+          this.vy = vy
+          this.age = 0f
+          this.life = life
+          this.radius = radius
+          this.kind = kind
+        }
+      } else {
+        DustParticle(x, y, vx, vy, 0f, life, radius, kind)
+      }
+    particles.add(p)
+  }
+
   private fun updateParticles(dt: Float) {
     particleSpawnTimer += dt
     val sandRate = if (offRoad) 0.025f else 0.045f
     if (particleSpawnTimer >= sandRate && particles.size < 120) {
       particleSpawnTimer = 0f
       val kind = if (isNitroActive && rng.nextFloat() < 0.68f) ParticleKind.NITRO else ParticleKind.SAND
-      particles.add(
-        DustParticle(
-          x = 0.5f + foxLaneX * 0.08f + (rng.nextFloat() - 0.5f) * 0.08f,
-          y = 0.855f + (rng.nextFloat() - 0.5f) * 0.02f,
-          vx = (rng.nextFloat() - 0.5f) * (if (kind == ParticleKind.NITRO) 0.25f else 0.14f) - currentCurve * 0.06f,
-          vy = 0.14f + rng.nextFloat() * 0.18f,
-          age = 0f,
-          life = if (kind == ParticleKind.NITRO) 0.34f else 0.50f,
-          radius = if (kind == ParticleKind.NITRO) 5f + rng.nextFloat() * 8f else 4f + rng.nextFloat() * 9f,
-          kind = kind,
-        )
+      acquireParticle(
+        x = 0.5f + foxLaneX * 0.08f + (rng.nextFloat() - 0.5f) * 0.08f,
+        y = 0.855f + (rng.nextFloat() - 0.5f) * 0.02f,
+        vx = (rng.nextFloat() - 0.5f) * (if (kind == ParticleKind.NITRO) 0.25f else 0.14f) - currentCurve * 0.06f,
+        vy = 0.14f + rng.nextFloat() * 0.18f,
+        life = if (kind == ParticleKind.NITRO) 0.34f else 0.50f,
+        radius = if (kind == ParticleKind.NITRO) 5f + rng.nextFloat() * 8f else 4f + rng.nextFloat() * 9f,
+        kind = kind,
       )
     }
 
@@ -609,51 +642,50 @@ class ChaseEngine {
       ostrichParticleTimer = 0f
       val depth = (gapMeters / 1000f / VISIBLE_HORIZON_KM).coerceIn(0.05f, 0.96f)
       val yScreen = 0.44f + (1f - depth) * 0.30f
-      particles.add(
-        DustParticle(
-          x = 0.5f + (rng.nextFloat() - 0.5f) * 0.02f,
-          y = yScreen,
-          vx = (rng.nextFloat() - 0.5f) * 0.05f,
-          vy = 0.03f + rng.nextFloat() * 0.03f,
-          age = 0f,
-          life = 0.45f,
-          radius = (1f - depth) * 7f + 2f,
-          kind = ParticleKind.SAND,
-        )
+      acquireParticle(
+        x = 0.5f + (rng.nextFloat() - 0.5f) * 0.02f,
+        y = yScreen,
+        vx = (rng.nextFloat() - 0.5f) * 0.05f,
+        vy = 0.03f + rng.nextFloat() * 0.03f,
+        life = 0.45f,
+        radius = (1f - depth) * 7f + 2f,
+        kind = ParticleKind.SAND,
       )
     }
 
-    val iter = particles.iterator()
-    while (iter.hasNext()) {
-      val p = iter.next()
+    // O(n) write-index compaction with pool recycling (avoids O(n^2) ArrayList iterator.remove()).
+    var writeIdx = 0
+    val count = particles.size
+    for (readIdx in 0 until count) {
+      val p = particles[readIdx]
       p.age += dt
       if (p.age >= p.life) {
-        iter.remove()
+        if (particlePool.size < 180) particlePool.add(p)
       } else {
         p.x += p.vx * dt
         p.y += p.vy * dt
+        if (writeIdx != readIdx) particles[writeIdx] = p
+        writeIdx++
       }
     }
+    while (particles.size > writeIdx) particles.removeAt(particles.size - 1)
   }
 
   private fun spawnBurst(normOffsetX: Float, normY: Float, kind: ParticleKind, count: Int) {
-    repeat(count) {
-      if (particles.size < 140) {
-        val angle = rng.nextFloat() * Math.PI.toFloat() * 2f
-        val speed = 0.08f + rng.nextFloat() * 0.28f
-        particles.add(
-          DustParticle(
-            x = 0.5f + normOffsetX,
-            y = normY,
-            vx = cos(angle) * speed,
-            vy = sin(angle) * speed * 0.7f,
-            age = 0f,
-            life = 0.38f + rng.nextFloat() * 0.25f,
-            radius = 4f + rng.nextFloat() * 7f,
-            kind = kind,
-          )
-        )
-      }
+    val twoPi = Math.PI.toFloat() * 2f
+    for (i in 0 until count) {
+      if (particles.size >= 140) break
+      val angle = rng.nextFloat() * twoPi
+      val speed = 0.08f + rng.nextFloat() * 0.28f
+      acquireParticle(
+        x = 0.5f + normOffsetX,
+        y = normY,
+        vx = cos(angle) * speed,
+        vy = sin(angle) * speed * 0.7f,
+        life = 0.38f + rng.nextFloat() * 0.25f,
+        radius = 4f + rng.nextFloat() * 7f,
+        kind = kind,
+      )
     }
   }
 

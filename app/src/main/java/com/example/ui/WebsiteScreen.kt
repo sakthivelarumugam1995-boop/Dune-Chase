@@ -45,7 +45,6 @@ import com.example.ui.theme.DuneCream
 import com.example.ui.theme.EspressoInk
 
 private const val WEBSITE_ASSET_PREFIX = "file:///android_asset/website/"
-private const val PUBLIC_GAME_URL = "https://ais-pre-n252x4hmtarjhf34lg65ma-297842788638.asia-northeast1.run.app"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -55,7 +54,7 @@ fun WebsiteScreen(
 ) {
   val safePage =
     when (initialPage) {
-      "privacy.html", "terms.html" -> initialPage
+      "privacy.html", "terms.html", "index.html#community" -> initialPage
       else -> "index.html"
     }
   val startUrl = WEBSITE_ASSET_PREFIX + safePage
@@ -63,6 +62,7 @@ fun WebsiteScreen(
     when (safePage) {
       "privacy.html" -> stringResource(R.string.action_privacy_policy)
       "terms.html" -> stringResource(R.string.action_terms)
+      "index.html#community" -> stringResource(R.string.action_community)
       else -> stringResource(R.string.label_website_title)
     }
   val context = LocalContext.current
@@ -166,19 +166,7 @@ fun WebsiteScreen(
         border = BorderStroke(1.dp, DesertGold.copy(alpha = 0.65f)),
       ) {
         IconButton(
-          onClick = {
-            val shareIntent =
-              Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "Dune Chase")
-                putExtra(Intent.EXTRA_TEXT, "Play Dune Chase: $PUBLIC_GAME_URL")
-              }
-            try {
-              context.startActivity(Intent.createChooser(shareIntent, "Share Dune Chase"))
-            } catch (_: ActivityNotFoundException) {
-              // Ignore if no share target exists
-            }
-          },
+          onClick = { AppActions.shareApp(context) },
           modifier = Modifier.testTag("website_share_button"),
         ) {
           Icon(

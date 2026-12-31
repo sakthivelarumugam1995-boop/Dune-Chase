@@ -1,8 +1,10 @@
 package com.example
 
 import android.graphics.Color
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -28,12 +30,14 @@ class MainActivity : ComponentActivity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       window.isNavigationBarContrastEnforced = false
     }
+    requestMaxRefreshRate()
     setContent {
       DuneChaseTheme {
         val chaseViewModel: ChaseViewModel = viewModel()
         val screenMode by chaseViewModel.screenMode.collectAsStateWithLifecycle()
         val selectedTrail by chaseViewModel.selectedTrail.collectAsStateWithLifecycle()
         val records by chaseViewModel.records.collectAsStateWithLifecycle()
+        val recordsLoaded by chaseViewModel.recordsLoaded.collectAsStateWithLifecycle()
         val hud by chaseViewModel.hud.collectAsStateWithLifecycle()
         val websitePage by chaseViewModel.websitePage.collectAsStateWithLifecycle()
 
@@ -49,6 +53,7 @@ class MainActivity : ComponentActivity() {
               HomeScreen(
                 selectedTrail = selectedTrail,
                 records = records,
+                recordsLoaded = recordsLoaded,
                 onSelectTrail = { chaseViewModel.selectTrail(it) },
                 onStartHunt = { chaseViewModel.startHunt() },
                 onToggleSound = { chaseViewModel.toggleSound() },
@@ -56,6 +61,8 @@ class MainActivity : ComponentActivity() {
                 onExchangeDiamonds = { chaseViewModel.exchangeDiamondsForNitro() },
                 onSelectGraphics = { chaseViewModel.setGraphicsQuality(it) },
                 onSelectRenderMode = { chaseViewModel.setRenderMode(it) },
+                onTutorialSeen = { chaseViewModel.markTutorialSeen() },
+                onUpdateSeen = { chaseViewModel.markUpdateSeen(BuildConfig.VERSION_CODE) },
                 onOpenWebsite = { page -> chaseViewModel.openWebsite(page) },
               )
             1 ->
@@ -73,6 +80,25 @@ class MainActivity : ComponentActivity() {
               )
           }
         }
+      }
+    }
+  }
+
+  private fun requestMaxRefreshRate() {
+    val activeDisplay =
+      getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+    val currentMode = activeDisplay.mode
+    val bestMode =
+      activeDisplay.supportedModes
+        .filter {
+          it.physicalWidth == currentMode.physicalWidth &&
+            it.physicalHeight == currentMode.physicalHeight
+        }
+        .maxByOrNull { it.refreshRate }
+        ?: return
+    if (bestMode.refreshRate > currentMode.refreshRate + 0.5f) {
+      window.attributes = window.attributes.apply {
+        preferredDisplayModeId = bestMode.modeId
       }
     }
   }
